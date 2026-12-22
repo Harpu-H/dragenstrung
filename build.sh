@@ -50,9 +50,11 @@ if (( DEV )); then
     APP_OPTIMIZATION_FLAGS=(-Onone)
     BUILD_CONFIGURATION="debug"
 else
-    APP_NAME="Vorssaint"
-    EXECUTABLE="Vorssaint"
-    APP_BUNDLE_ID="com.vorssaint.utils"
+    # Dragenstrung: Harp's personal fork. Own name and bundle id (see TRADEMARKS.md),
+    # so it never poses as Vorssaint and runs next to the official app.
+    APP_NAME="Dragenstrung"
+    EXECUTABLE="Dragenstrung"
+    APP_BUNDLE_ID="com.harpu.dragenstrung"
     BUILD_VARIANT_FLAGS=()
     APP_OPTIMIZATION_FLAGS=(-O)
     BUILD_CONFIGURATION="release"
@@ -777,12 +779,14 @@ cp CHANGELOG.md "$STAGE/Contents/Resources/CHANGELOG.md"
 for lproj in Resources/*.lproj(N); do
     cp -R "$lproj" "$STAGE/Contents/Resources/"
 done
-if (( DEV )); then
-    # A distinct identity so the Developer build installs and runs next to the
+if [[ "$APP_BUNDLE_ID" != "com.vorssaint.utils" ]]; then
+    # A distinct identity so this build installs and runs next to the
     # official app, with its own permissions, preferences and login item.
     /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier $APP_BUNDLE_ID" "$STAGE/Contents/Info.plist"
     /usr/libexec/PlistBuddy -c "Set :CFBundleURLTypes:0:CFBundleURLName $APP_BUNDLE_ID.finder-new-file" "$STAGE/Contents/Info.plist"
-    /usr/libexec/PlistBuddy -c "Set :CFBundleURLTypes:0:CFBundleURLSchemes:0 vorssaint-dev-new-file" "$STAGE/Contents/Info.plist"
+    if (( DEV )); then NEW_FILE_SCHEME="vorssaint-dev-new-file"; else NEW_FILE_SCHEME="dragenstrung-new-file"; fi
+    /usr/libexec/PlistBuddy -c "Set :CFBundleURLTypes:0:CFBundleURLSchemes:0 $NEW_FILE_SCHEME" "$STAGE/Contents/Info.plist"
+    /usr/libexec/PlistBuddy -c "Set :NSHumanReadableCopyright '© 2026 Harpu-H. Based on Vorssaint (GPL-3.0-or-later).'" "$STAGE/Contents/Info.plist"
     /usr/libexec/PlistBuddy -c "Set :CFBundleName $APP_NAME" "$STAGE/Contents/Info.plist"
     /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName $APP_NAME" "$STAGE/Contents/Info.plist"
     /usr/libexec/PlistBuddy -c "Set :CFBundleExecutable $EXECUTABLE" "$STAGE/Contents/Info.plist"

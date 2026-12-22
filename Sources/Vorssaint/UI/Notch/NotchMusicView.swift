@@ -11,6 +11,8 @@ struct NotchMusicView: View {
     @ObservedObject private var l10n = L10n.shared
     @ObservedObject private var features = FeatureRuntime.shared
     @ObservedObject private var shuffle = NotchShuffleService.shared
+    /// Dragenstrung: Apple Music's heart beside shuffle.
+    @ObservedObject private var favorite = DragonFavoriteService.shared
     @AppStorage(DefaultsKey.notchLyricsEnabled) private var lyricsEnabled = true
     @AppStorage(DefaultsKey.notchQueueEnabled) private var queueEnabled = true
     @AppStorage(DefaultsKey.notchMusicShowVolume) private var showVolume = false
@@ -23,6 +25,9 @@ struct NotchMusicView: View {
     /// The cover's own colour, used for the moving parts that belong to this
     /// track. Neutral covers keep them white.
     private var accent: Color { service.artworkTint?.color ?? .white }
+    /// Dragenstrung: the cover's second colour (ember orange for grey covers),
+    /// for the bars, the play ring, the diamond and the scales.
+    private var ember: Color { service.artworkTint?.color ?? .white.opacity(0.85) } // Dragenstrung: album colour for music parts
     private var showsLyrics: Bool { lyricsEnabled && AppFeature.notchLyrics.isAvailable }
     private var showsQueue: Bool { queueEnabled && AppFeature.notchQueue.isAvailable }
     private var showsVolume: Bool { showVolume && AppFeature.mixer.isAvailable }
@@ -56,7 +61,9 @@ struct NotchMusicView: View {
         VStack(spacing: NotchLayout.rowSpacing) {
             if split.showsPlayer {
                 if let playback = service.playback {
+                    // Dragenstrung: album glow and faint dragon scales behind the player.
                     player(playback)
+                        .background { DragonBackdrop(tint: service.artworkTint).padding(-NotchLayout.horizontalInset) }
                 } else if !service.awaitingPlayback {
                     idle
                 } else {
@@ -92,16 +99,20 @@ struct NotchMusicView: View {
             syncExtras()
             service.refreshAutomation()
             shuffle.refresh(for: service.playback)
+            favorite.refresh(for: service.playback)
         }
         .onChange(of: extra) { syncExtras() }
         .onChange(of: service.playback.map(NotchMusicIdentity.init)) {
             syncExtras()
-            if !preview { shuffle.refresh(for: service.playback) }
+            if !preview { shuffle.refresh(for: service.playback); favorite.refresh(for: service.playback) }
         }
         // Shuffle and the playback buttons share one consent, so a grant
         // through the playback buttons also shows on shuffle.
         .onChange(of: service.automationAvailability?.access) { old, new in
-            if !preview, old != nil, new != nil { shuffle.refresh(for: service.playback) }
+            if !preview, old != nil, new != nil {
+                shuffle.refresh(for: service.playback)
+                favorite.refresh(for: service.playback)
+            }
         }
         .onChange(of: features.revision) { syncExtras() }
         .onChange(of: lyricsEnabled) { syncExtras() }
@@ -113,6 +124,7 @@ struct NotchMusicView: View {
             NotchLyricsService.shared.hide()
             service.setQueueVisible(false)
             shuffle.stop()
+            favorite.stop()
         }
     }
 
@@ -121,8 +133,10 @@ struct NotchMusicView: View {
         NotchService.shared.setMusicDetailsVisible(openExtra != nil)
         // Escape closes lyrics or the queue before the island.
         NotchService.shared.setPageLayer(.music, close: openExtra == nil ? nil : { extra = nil })
-        NotchLyricsService.shared.update(playback: service.playback, visible: extra == .lyrics)
-        service.setQueueVisible(extra == .queue)
+        // Dragenstrung: lyrics load whenever they are on, for the lines under the title.
+        NotchLyricsService.shared.update(playback: service.playback, visible: extra == .lyrics || showsLyrics)
+        // Dragenstrung: the queue loads whenever it is on, for the "Up next" line.
+        service.setQueueVisible(extra == .queue || showsQueue)
     }
 
     /// The cover and what goes beside it. Beside a camera the cover reaches
@@ -236,12 +250,36 @@ struct NotchMusicView: View {
 
     /// The player's own shuffle switch. A player not yet allowed to be
     /// controlled asks for that first, as the playback buttons do.
-    private var shuffleButton: some View {
+    private func shuffleButton(hitSize: CGFloat = 44) -> some View {
         let strings = FeatureStrings.notchMusicExtras(l10n.language)
         let consent = shuffle.availability?.access == .consent
         return NotchMusicSideButton(symbol: "shuffle", title: strings.shuffle, hint: consent ? strings.allowPlayback : nil,
-                                    active: shuffle.enabled == true, tint: accent) { shuffle.toggle() }
+                                    active: shuffle.enabled == true, tint: accent, hitSize: hitSize) { shuffle.toggle() }
             .disabled(shuffle.requestingAccess || !shuffle.allowed)
+    }
+
+    /// Dragenstrung: the heart, Apple Music only; a first press on a player
+    /// not yet allowed asks for consent, as shuffle does.
+    private func favoriteButton(hitSize: CGFloat = 44) -> some View {
+        let strings = FeatureStrings.notchMusicExtras(l10n.language)
+        let on = favorite.favorited == true
+        return NotchMusicSideButton(symbol: on ? "heart.fill" : "heart", title: on ? "Unfavorite" : "Favorite",
+                                    hint: favorite.access == .consent ? strings.allowPlayback : nil,
+                                    active: on, tint: Color(red: 1, green: 0.54, blue: 0), hitSize: hitSize) { favorite.toggle() }
+            .disabled(favorite.pending || favorite.requestingAccess)
+    }
+
+    /// Shuffle and the heart share the place before the transport, a little
+    /// tighter when both are there.
+    @ViewBuilder private var leadingButtons: some View {
+        let showsShuffle = !preview && shuffle.isOffered
+        let showsFavorite = !preview && favorite.isOffered
+        let hit: CGFloat = showsShuffle && showsFavorite ? 34 : 44
+        HStack(spacing: 0) {
+            if showsShuffle { shuffleButton(hitSize: hit) }
+            if showsFavorite { favoriteButton(hitSize: hit) }
+        }
+        .fixedSize()
     }
 
     /// One row of five equal places across the island, the transport in the
@@ -271,6 +309,8 @@ struct NotchMusicView: View {
                     NotchArtwork(image: service.artwork, size: NotchLayout.musicArtworkSize, source: playback.track)
                         .scaleEffect(playback.isPlaying || reduceMotion ? 1 : 0.94)
                         .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: playback.isPlaying)
+                        .animation(reduceMotion ? nil : .smooth(duration: 0.6), value: service.artworkTint)
+                        .dragonCoverGlow(service.artworkTint)
                 }
                 .buttonStyle(NotchButtonStyle(cornerRadius: NotchLayout.musicArtworkSize * 0.19))
                 .help(text.mediaNowPlaying)
@@ -286,7 +326,10 @@ struct NotchMusicView: View {
                         .font(.system(size: 13))
                         .foregroundStyle(service.commandFailed ? .orange : .secondary)
                         .lineLimit(1)
+                    // Dragenstrung: lyrics live in the floating line under the notch, so
+                    // the song sits centred beside the cover.
                 }
+                .frame(maxHeight: .infinity, alignment: .leading)
             } accessory: {
                 // Which player the buttons drive, by its icon, when there is a choice.
                 if service.sources.count > 1 || !service.sourceIsAutomatic {
@@ -294,25 +337,47 @@ struct NotchMusicView: View {
                 }
                 // Quiet beside the song, as the timeline's times are. The
                 // bars rest flat while paused, so the title keeps its width.
-                NotchLiveEqualizerBars(isPlaying: playback.isPlaying, bars: 4, barWidth: 2.5, height: 15,
-                                       tint: .white.opacity(0.5))
+                // Dragenstrung: Boring Notch-style bars beside the song, in the accent.
+                NotchLiveEqualizerBars(isPlaying: playback.isPlaying, bars: 5, barWidth: 2.5, height: 16,
+                                       tint: ember)
+                    .opacity(0.9)
                 if band.besideCamera { sectionsButton }
             } corner: {
                 extraButtons
                 sectionsButton
             }
-            NotchMusicTimeline(playback: playback, service: service, tint: accent, timesBeside: true)
+            NotchMusicTimeline(playback: playback, service: service, tint: ember,
+                               timesBeside: true, glow: dragonAccent(service.artworkTint))
                 .padding(.top, NotchLayout.musicHeadSpacing)
             transportRow {
-                if !preview && shuffle.isOffered { shuffleButton }
+                leadingButtons
             } middle: { slot in
                 NotchMusicTransport(playback: playback, slot: slot)
             }
             .padding(.top, NotchLayout.rowSpacing)
+            upNext
+                .frame(height: NotchLayout.musicUpNextHeight, alignment: .bottom)
             volumeRow
             Color.clear.frame(height: NotchLayout.musicBottomRoom)
         }
         .modifier(NotchMusicSwipeFeedback())
+    }
+
+    /// Dragenstrung: one quiet line naming the next song, from the queue the
+    /// page already reads. Nothing while the queue is off, held or empty.
+    @ViewBuilder private var upNext: some View {
+        if showsQueue, !preview, !service.upcomingIsHeld, let next = service.upcomingRows.first {
+            Text(["Up next", next.title, next.artist].filter { !$0.isEmpty }.joined(separator: " · "))
+                .font(.system(size: 11))
+                .foregroundStyle(.white.opacity(0.45))
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .frame(maxWidth: .infinity)
+                .transition(.opacity)
+                .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: next.id)
+        } else {
+            Color.clear
+        }
     }
 
     /// The player the buttons drive, as its icon, opening the same choice.
@@ -393,10 +458,12 @@ private struct NotchMusicSideButton: View {
     var hint: String?
     let active: Bool
     let tint: Color
+    /// Dragenstrung: narrower when two switches share one place.
+    var hitSize: CGFloat = 44
     let action: () -> Void
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    private let height: CGFloat = 44
+    private var height: CGFloat { hitSize }
     private let plate: CGFloat = 32
 
     var body: some View {
@@ -509,7 +576,7 @@ struct NotchMusicIdleTransport: View {
     }
 }
 
-private struct NotchMusicTransport: View {
+struct NotchMusicTransport: View {
     let playback: NotchPlayback
     /// The home card and a short player use the smaller buttons.
     var compact = false
@@ -585,6 +652,12 @@ private struct NotchMusicTransport: View {
                 .contentTransition(.symbolEffect(.replace))
                 .animation(reduceMotion ? nil : .smooth(duration: 0.22), value: showsPlaying)
                 .frame(width: height, height: height)
+                // Dragenstrung: a quiet ring, no glow.
+                .background {
+                    Circle().fill(.white.opacity(0.08))
+                        .overlay { Circle().strokeBorder(.white.opacity(0.18), lineWidth: 0.75) }
+                        .padding(compact ? 4 : 2)
+                }
                 .contentShape(Circle())
         }
         .buttonStyle(NotchButtonStyle(cornerRadius: height / 2))
@@ -629,6 +702,9 @@ struct NotchMusicTimeline: View {
     /// The island's player sets the times beside the bar, as a phone's
     /// island does, which leaves its short row room for the artist.
     var timesBeside = false
+    /// Dragenstrung: the cover's main colour; when set the filled part fades
+    /// from it to `tint` and ends in a small diamond scale.
+    var glow: Color? = nil
     @ObservedObject private var l10n = L10n.shared
     @State private var scrubPosition: Double?
     @State private var scrubTrack: RadialNowPlayingSnapshot?
@@ -712,8 +788,36 @@ struct NotchMusicTimeline: View {
                 })
                 .frame(height: 10)
                 .disabled(service.commandPending)
+                .overlay { dragonFill(position) }
         } else {
             NotchMeter(value: position / playback.duration, height: 6, tint: tint)
+                .overlay { dragonFill(position) }
+        }
+    }
+
+    /// Dragenstrung: gradient fill from the cover's colour to the accent, with
+    /// a diamond scale at the playhead. Drawn over the slider, never hit.
+    @ViewBuilder private func dragonFill(_ position: TimeInterval) -> some View {
+        if let glow, playback.duration > 0 {
+            GeometryReader { geo in
+                let fraction = CGFloat(min(1, max(0, position / playback.duration)))
+                let x = geo.size.width * fraction
+                ZStack(alignment: .leading) {
+                    Capsule()
+                        .fill(LinearGradient(colors: [glow, tint], startPoint: .leading, endPoint: .trailing))
+                        .frame(width: max(4, x), height: 4)
+                    RoundedRectangle(cornerRadius: 1.5)
+                        .fill(tint)
+                        .brightness(0.18)
+                        .frame(width: 9, height: 9)
+                        .rotationEffect(.degrees(45))
+                        .shadow(color: tint, radius: 4)
+                        .offset(x: x - 4.5)
+                }
+                .frame(width: geo.size.width, height: geo.size.height, alignment: .leading)
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
         }
     }
 
@@ -781,7 +885,10 @@ struct NotchMusicControlsView: View {
         .padding(.horizontal, 12)
         .frame(maxWidth: .infinity)
         .frame(height: height)
-        .modifier(NotchControlSurface(cornerRadius: 18))
+        // Dragenstrung: no card box; a thin progress line along the bottom.
+        .overlay(alignment: .bottom) {
+            DragonCardProgress(tint: music.artworkTint).padding(.horizontal, 12)
+        }
         .onAppear { if !preview { music.refreshAutomation() } }
     }
 
@@ -811,5 +918,36 @@ struct NotchMusicControlsView: View {
         } else if idleOpens {
             NotchMusicIdleTransport(compact: true, openTitle: openTitle)
         }
+    }
+}
+
+
+/// Dragenstrung: the home card's thin progress line, album accent to glow.
+private struct DragonCardProgress: View {
+    var tint: NotchArtworkTint?
+    @ObservedObject private var music = NotchMusicService.shared
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            let fraction = progress(at: context.date)
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(.white.opacity(0.1))
+                    Capsule()
+                        .fill(LinearGradient(colors: [tint?.color ?? .white, dragonAccent(tint)],
+                                             startPoint: .leading, endPoint: .trailing))
+                        .frame(width: geo.size.width * fraction)
+                }
+            }
+            .frame(height: 2)
+            .opacity(music.playback == nil ? 0 : 1)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private func progress(at date: Date) -> CGFloat {
+        guard let playback = music.playback, playback.hasPosition, playback.duration > 0 else { return 0 }
+        return CGFloat(min(1, max(0, playback.position(at: date) / playback.duration)))
     }
 }

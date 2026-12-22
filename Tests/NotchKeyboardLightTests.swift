@@ -24,6 +24,8 @@ enum NotchKeyboardLightTests {
         for (key, value) in Defaults.registeredDefaults where key.hasPrefix("notch") { defaults.set(value, forKey: key) }
         for (key, value) in AppFeature.availabilityDefaults { defaults.set(value, forKey: key) }
         defaults.set(true, forKey: DefaultsKey.notchEnabled)
+        // Dragenstrung: brightness is trimmed (ships uninstalled); install it to test the routing.
+        defaults.set(true, forKey: AppFeature.brightness.availabilityKey)
         defaults.set(false, forKey: DefaultsKey.brightnessControlEnabled)
         suite.expect(NotchSupport.routes(.keyboardLight, in: defaults), "installed keyboard light notices start enabled")
         defaults.set(false, forKey: DefaultsKey.notchKeyboardLight)

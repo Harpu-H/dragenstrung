@@ -429,11 +429,13 @@ struct NotchActionTile: View {
             // The highlight follows the title's actual height. Keep the circles
             // level across the row and leave room for a reading above the title.
             VStack(spacing: 4) {
-                Image(systemName: symbol).font(.system(size: 17, weight: .medium))
-                    .foregroundStyle(active ? accent.glyph : .white.opacity(0.85))
+                // Dragenstrung: a thin outline ring and a light glyph, filled only when on.
+                Image(systemName: symbol).font(.system(size: 15, weight: .regular))
+                    .foregroundStyle(active ? accent.glyph : .white.opacity(0.75))
                     .contentTransition(.symbolEffect(.replace))
                     .frame(width: 40, height: 40)
-                    .background(active ? accent.fill : Color.white.opacity(0.075), in: Circle())
+                    .background(active ? accent.fill : Color.clear, in: Circle())
+                    .overlay { Circle().strokeBorder(.white.opacity(active ? 0 : 0.16), lineWidth: 0.75) }
                     .animation(reduceMotion ? nil : .smooth(duration: 0.26), value: symbol)
                 label
                     .frame(maxWidth: .infinity)
@@ -470,7 +472,7 @@ struct NotchActionTile: View {
             .lineLimit(1)
             .minimumScaleFactor(0.85)
         } else {
-            let text = Text(title).font(.system(size: 11, weight: .medium))
+            let text = Text(title).font(.system(size: 11, weight: .regular))
             ZStack(alignment: .top) {
                 // Keep the original hover height when a long word fits on one line.
                 text.hidden()
@@ -487,7 +489,7 @@ struct NotchActionTile: View {
                 // The capture row shares its width evenly across the tools.
                 .frame(minWidth: 0, maxWidth: .infinity)
             }
-            .foregroundStyle(.white)
+            .foregroundStyle(.white.opacity(0.7))
             .lineLimit(2).multilineTextAlignment(.center)
             .minimumScaleFactor(0.85)
             .fixedSize(horizontal: false, vertical: true)

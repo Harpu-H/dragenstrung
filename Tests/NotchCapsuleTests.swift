@@ -369,7 +369,8 @@ enum NotchCapsuleTests {
                              "the capsule is as wide as the hanging island's body, which its page and buttons are laid around")
             }
             // The peek's row is as tall as its navigation, 36 points.
-            suite.expect(geometry.safeContentTop - gap == geometry.peek.height - geometry.safeContentTop - 36 - gap
+            // Dragenstrung: the music/idle peek is 10 points taller (+62), so its row is 46.
+            suite.expect(geometry.safeContentTop - gap == geometry.peek.height - geometry.safeContentTop - 46 - gap
                          && geometry.safeContentTop == NotchLayout.bottomInset,
                          "a peek, a drop or a notification card keeps even margins inside the capsule")
             let controls = NotchCaptureControlsLayout(geometry: geometry, titleWidth: 120, capturesAudio: false)

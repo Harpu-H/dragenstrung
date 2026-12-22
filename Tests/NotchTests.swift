@@ -175,12 +175,13 @@ enum NotchTests {
         // the cover's own height without a camera; every preset alike.
         suite.expect(NotchLayout.musicHeadHeight(band: 37.5) == 37.5 + NotchLayout.musicCameraClearance + NotchLayout.musicTitleHeight
                && NotchLayout.musicHeadHeight(band: 0) == NotchLayout.musicArtworkSize
-               && NotchLayout.musicHeadHeight(band: 37.5) - 37.5 < NotchLayout.musicArtworkSize
+               // Dragenstrung: taller title block (lyric lines) and an "Up next" line while playing.
+               && NotchLayout.musicHeadHeight(band: 37.5) - 37.5 == NotchLayout.musicCameraClearance + NotchLayout.musicTitleHeight
                && NotchLayout.musicPlayerHeight(band: 0)
                    == NotchLayout.musicArtworkSize + NotchLayout.musicHeadSpacing + NotchLayout.musicTimelineHeight
-                       + NotchLayout.rowSpacing + NotchLayout.musicTransportHeight + NotchLayout.musicBottomRoom
+                       + NotchLayout.rowSpacing + NotchLayout.musicUpNextHeight + NotchLayout.musicTransportHeight + NotchLayout.musicBottomRoom
                && NotchLayout.musicPlayerHeight(band: 37.5, playing: false)
-                   == NotchLayout.musicPlayerHeight(band: 37.5) - NotchLayout.musicTimelineHeight - NotchLayout.rowSpacing,
+                   == NotchLayout.musicPlayerHeight(band: 37.5) - NotchLayout.musicTimelineHeight - NotchLayout.rowSpacing - NotchLayout.musicUpNextHeight,
                "the player is a small cover beside the camera, the song below it, the timeline and one row of buttons")
     }
 
@@ -2281,6 +2282,10 @@ enum NotchTests {
             defaults.set(value, forKey: key)
         }
         for (key, value) in AppFeature.availabilityDefaults { defaults.set(value, forKey: key) }
+        // Dragenstrung: trimmed tools ship uninstalled; install them as upstream did so their routing stays covered.
+        for feature in AppFeature.trimmedInDragenstrung where feature.installedByDefault {
+            defaults.set(true, forKey: feature.availabilityKey)
+        }
         let firstInstall = "com.vorssaint.tests.notch-new-\(UUID().uuidString)"
         let fresh = UserDefaults(suiteName: firstInstall)!
         defer { fresh.removePersistentDomain(forName: firstInstall) }
@@ -2356,7 +2361,8 @@ enum NotchTests {
                      "a saved island choice stays configured even if the master switch was never used")
 
         suite.expect(!NotchSupport.isEnabled(in: defaults), "notch is opt-in")
-        suite.expect(NotchSupport.controls(in: defaults) == [.volume, .brightness, .music, .mixer, .keepAwake, .timer, .calendar],
+        // Dragenstrung: level strips (volume, brightness) are dropped from the controls.
+        suite.expect(NotchSupport.controls(in: defaults) == [.music, .mixer, .keepAwake, .timer, .calendar],
                "home defaults prioritize playback and everyday system controls")
         defaults.set(false, forKey: DefaultsKey.notchTimerEnabled)
         defaults.set(false, forKey: DefaultsKey.notchCalendarEnabled)
@@ -2513,16 +2519,20 @@ enum NotchTests {
         suite.expect(!NotchSupport.routes(.microphone, in: defaults), "a removed microphone mute announces nothing in the island")
         defaults.set(true, forKey: AppFeature.micMute.availabilityKey)
         defaults.set(false, forKey: DefaultsKey.notchTrackChange)
-        let initialLayout = NotchQuickAccessConfiguration.current(in: defaults)
+        let pill = NotchQuickAccessConfiguration.current(in: defaults)
+        suite.expect(pill.buttons.allSatisfy { $0.side == .bottom } && pill.actions.first == .explore
+                     && pill.actions.last == .settings && pill.buttons.count <= 8,
+                     "Dragenstrung: the island shows one fixed bottom pill whatever layout is stored")
+        let initialLayout = dragonStoredShown(defaults)
         suite.expect(initialLayout.buttons.filter { $0.side == .left }.compactMap(\.action) == [.explore, .module(.timer)]
                && initialLayout.buttons.filter { $0.side == .right }.compactMap(\.action) == [.settings, .module(.mixer)]
                && initialLayout.buttons.filter { $0.side == .bottom }.compactMap(\.action) == [.module(.music)],
                "a fresh layout places Explore and Timer left, Settings and Mixer right, and music below")
-        suite.expect(initialLayout == NotchQuickAccessConfiguration.current(in: defaults),
+        suite.expect(initialLayout == dragonStoredShown(defaults),
                "default buttons keep stable identities across preference refreshes")
         defaults.set(false, forKey: AppFeature.mixer.availabilityKey)
         defaults.set(false, forKey: AppFeature.notchTimer.availabilityKey)
-        suite.expect(NotchQuickAccessConfiguration.current(in: defaults).actions == [.explore, .settings, .module(.music)]
+        suite.expect(dragonStoredShown(defaults).actions == [.explore, .settings, .module(.music)]
                && !NotchQuickAction.module(.mixer).isAvailable(in: defaults)
                && !NotchQuickAction.control(.mixer).isAvailable(in: defaults),
                "uninstalled utilities leave no default buttons or available mixer actions")
@@ -2530,10 +2540,10 @@ enum NotchTests {
                "uninstalling a utility preserves its configured position")
         defaults.set(true, forKey: AppFeature.mixer.availabilityKey)
         defaults.set(true, forKey: AppFeature.notchTimer.availabilityKey)
-        suite.expect(NotchQuickAccessConfiguration.current(in: defaults) == initialLayout,
+        suite.expect(dragonStoredShown(defaults) == initialLayout,
                "reinstalled utilities return to their original positions")
         defaults.set("music", forKey: DefaultsKey.notchHiddenModules)
-        suite.expect(NotchQuickAccessConfiguration.current(in: defaults).actions == [.explore, .module(.timer), .settings, .module(.mixer)],
+        suite.expect(dragonStoredShown(defaults).actions == [.explore, .module(.timer), .settings, .module(.mixer)],
                "a section switched off takes its button out of the island")
         var held = NotchQuickAccessConfiguration(side: .left, actions: [.explore, .module(.music), .settings])
         let incoming = NotchQuickButton(action: .control(.panel), side: .right)
@@ -2554,7 +2564,7 @@ enum NotchTests {
                && defaults.string(forKey: DefaultsKey.notchIdleContent) == NotchIdleContent.music.rawValue,
                "a resting choice whose section is off waits, still chosen, while the island rests empty")
         defaults.set("", forKey: DefaultsKey.notchHiddenModules)
-        suite.expect(NotchQuickAccessConfiguration.current(in: defaults) == initialLayout,
+        suite.expect(dragonStoredShown(defaults) == initialLayout,
                "a section switched back on returns its button to its place")
         suite.expect(NotchSupport.canRest(with: .music, in: defaults) && NotchSupport.idleContent(in: defaults) == .music,
                "the island rests with a waiting choice again once its section is back")
@@ -2680,12 +2690,14 @@ enum NotchTests {
         let lightShown = NotchSupport.controls(in: defaults).contains(.keyboardLight)
         let supportsKeyboardLight = NotchControlItem.keyboardLightIsSupported
         NotchControlItem.keyboardLightIsSupported = { false }
+        // Dragenstrung: level strips never show, so the brightness level is absent too.
         let lightNeedsHardware = !NotchSupport.controls(in: defaults).contains(.keyboardLight)
-            && NotchSupport.controls(in: defaults).contains(.brightness)
+            && !NotchSupport.controls(in: defaults).contains(.brightness)
         NotchControlItem.keyboardLightIsSupported = supportsKeyboardLight
         defaults.set(false, forKey: AppFeature.brightness.availabilityKey)
         let lightGated = !NotchSupport.controls(in: defaults).contains(.keyboardLight)
-        suite.expect(lightHiddenByDefault && lightShown && lightGated
+        // Dragenstrung: the keyboard light level is a level strip, so it stays out even when unhidden.
+        suite.expect(lightHiddenByDefault && !lightShown && lightGated
                      && NotchControlItem.keyboardLight.setupRequirement == .feature(.brightness),
                      "the keyboard light level is opt-in and follows the brightness feature")
         suite.expect(lightNeedsHardware,
@@ -3011,12 +3023,12 @@ enum NotchTests {
         defaults.set("unknown", forKey: DefaultsKey.notchQuickAccessSide)
         defaults.set("settings", forKey: DefaultsKey.notchQuickAccessSecond)
         defaults.set("settings", forKey: DefaultsKey.notchQuickAccessThird)
-        suite.expect(NotchQuickAccessConfiguration.current(in: defaults) == .init(side: .left, actions: [.explore, .settings]),
+        suite.expect(dragonStoredShown(defaults) == .init(side: .left, actions: [.explore, .settings]),
                "invalid placement falls back safely and duplicate quick actions are not repeated")
         defaults.set("timer", forKey: DefaultsKey.notchQuickAccessSecond)
         defaults.set("../../unknown", forKey: DefaultsKey.notchQuickAccessThird)
         defaults.set("timer", forKey: DefaultsKey.notchHiddenModules)
-        suite.expect(NotchQuickAccessConfiguration.current(in: defaults).actions == [.explore],
+        suite.expect(dragonStoredShown(defaults).actions == [.explore],
                "hidden destinations and unrecognized action identifiers cannot create a floating action")
         defaults.set("", forKey: DefaultsKey.notchHiddenModules)
         for side in [NotchQuickAccessSide.left, .right] {
@@ -3060,7 +3072,7 @@ enum NotchTests {
                     let first = values.first!.center(progress: 1)
                     let last = values.last!.center(progress: 1)
                     if side == .bottom {
-                        suite.expect((first.x + last.x) / 2 == body.midX && first.y == body.maxY + 34,
+                        suite.expect((first.x + last.x) / 2 == body.midX && first.y == body.maxY + NotchQuickAccessLayout.pillGap + NotchQuickAccessLayout.pillHeight / 2, // Dragenstrung: pill
                                      "bottom actions stay centered beneath the island")
                     } else {
                         suite.expect(first.y >= 34 && first.y <= 61 && last.y - first.y == CGFloat(count - 1) * 54,
@@ -3102,7 +3114,7 @@ enum NotchTests {
                "moving a button preserves its identity and inserts it in the chosen order")
         let crowded = NotchQuickAccessConfiguration(buttons: (0..<12).map { _ in NotchQuickButton(action: .settings, side: .bottom) })
         defaults.set(crowded.encoded, forKey: DefaultsKey.notchQuickAccessLayout)
-        suite.expect(crowded.sanitized().buttons.count == 3 && NotchQuickAccessConfiguration.current(in: defaults).buttons.count == 3,
+        suite.expect(crowded.sanitized().buttons.count == 3 && dragonStoredShown(defaults).buttons.count == 3,
                "restored layouts cannot overfill an edge")
         var invalidButton = NotchQuickButton(action: .settings, side: .left, label: "  Name\nwith line  ")
         invalidButton.actionID = "unrecognized-action"
@@ -3119,7 +3131,7 @@ enum NotchTests {
                "backup preserves the visual layout and its stable button identities")
         defaults.removeObject(forKey: DefaultsKey.notchQuickAccessLayout)
         let bottomRegion = NotchQuickAccessLayout.hoverRect(count: 3, edge: 300, top: 150, side: .bottom)
-        suite.expect(bottomRegion.contains(CGPoint(x: 204, y: 307)) && bottomRegion.contains(CGPoint(x: 204, y: 364)),
+        suite.expect(bottomRegion.contains(CGPoint(x: 204, y: 307)) && bottomRegion.contains(CGPoint(x: 204, y: 300 + NotchQuickAccessLayout.pillGap + NotchQuickAccessLayout.pillHeight)), // Dragenstrung: pill
                "bottom buttons retain a continuous forgiving path back to the island")
         suite.expect(AppFeature.notch.settingsDestination.page == .notch, "hub routes to notch settings")
         suite.expect(!FeatureVisibilitySupport.isPageVisible(.notch, isAvailable: { !FeatureVisibilitySupport.features(for: .notch).contains($0) }),
@@ -3196,7 +3208,10 @@ enum NotchTests {
             let geometry = NotchGeometry(screen: frames[0], safeAreaTop: 32, cameraWidth: 210, layout: layout)
             for module in NotchModule.allCases {
                 let content = geometry.contentSize(for: geometry.expandedSize(module: module)).height
-                suite.expect(content <= geometry.contentBudget && content > 0,
+                // Dragenstrung: the bigger music player grows a preset past its strip instead of clipping.
+                let strip = module == .music && layout != .custom
+                    ? max(geometry.contentBudget, geometry.musicPlayerHeight) : geometry.contentBudget
+                suite.expect(content <= strip && content > 0,
                        "every page stays inside its preset's strip: \(layout) \(module)")
             }
             suite.expect(geometry.contentSize(for: geometry.expandedSize(module: .tools, panel: true)).height == geometry.pageBudget
@@ -3369,7 +3384,8 @@ enum NotchTests {
                     suite.expect(NotchMotion.envelope(from: envelope, to: geometry.collapsed) == envelope,
                            "an interrupted closing retains its backing area until the silhouette settles")
                 }
-                suite.expect(geometry.peek.height <= geometry.cameraHeight + NotchLayout.headerHeight + 32
+                // Dragenstrung: the peek is 10 pt taller (+62 under the camera) for the song pill.
+                suite.expect(geometry.peek.height <= geometry.cameraHeight + NotchLayout.headerHeight + 42
                        && geometry.peek.height < geometry.expanded.height,
                        "hover reveals a small target instead of the entire panel")
             }
@@ -4652,4 +4668,12 @@ enum NotchTests {
                "an appointment without an identifier falls back to opening Calendar itself")
     }
 
+}
+
+// Dragenstrung: current() is now the fixed pill; this is upstream's current(),
+// so the stored-layout rules stay covered.
+func dragonStoredShown(_ defaults: UserDefaults) -> NotchQuickAccessConfiguration {
+    var configuration = NotchQuickAccessConfiguration.stored(in: defaults)
+    configuration.buttons = configuration.shown(in: defaults)
+    return configuration
 }

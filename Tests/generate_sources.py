@@ -2138,6 +2138,9 @@ def main():
     for call in ["NotchSupport.controls", "NotchSupport.watchesMusicActivity", "NotchSupport.idleContent",
                  "NotchSupport.hiddenShowsActivity"]:
         music_visibility = music_visibility.replace(call + "()", call + "(in: ReviewDefaults.current)")
+    # Dragenstrung: the song pill is its own always-on music consumer; leave it
+    # out here so the island's own visibility rules stay covered.
+    music_visibility = music_visibility.replace("NotchSupport.watchesMusicForPill()", "false")
     music_visibility = music_visibility.replace("NotchSupport.routes(.track)",
                                                 "NotchSupport.routes(.track, in: ReviewDefaults.current)")
     music_visibility = music_visibility.replace("UserDefaults.standard", "ReviewDefaults.current!")
@@ -3019,7 +3022,7 @@ def main():
     write("NotchLyricsLifecycle.swift", "import Foundation\nimport UniformTypeIdentifiers\n\nextension NotchLyricsContract {\n"
           + "final class Service {\nvar memory = NotchLyricsMemory()\n"
           + "var lyrics: NotchLyrics? { memory.lyrics }\nvar track: NotchMusicIdentity? { memory.track }\n"
-          + "var visible = false\nvar online = false\nvar generation = UUID()\nvar state: State = .idle\n"
+          + "var visible = false\nvar viewVisible = false\nvar pinned = false\nvar online = false\nvar generation = UUID()\nvar state: State = .idle\n"
           + "var settledAttempt: (track: NotchMusicIdentity, failed: Bool, expires: Date)?\n"
           + "var artistCache: [String: (identity: NotchLyricsSupport.ArtistIdentity?, failed: Bool, expires: Date)] = [:]\n"
           + "var aliasWork: DispatchWorkItem?\nvar lastAliasRequest: TimeInterval = 0\n"
@@ -3038,7 +3041,7 @@ def main():
     write("NotchLyricsLookup.swift", "import Foundation\n\nextension NotchLyricsContract {\n"
           + "final class LookupService {\nvar memory = NotchLyricsMemory()\n"
           + "var lyrics: NotchLyrics? { memory.lyrics }\nvar track: NotchMusicIdentity? { memory.track }\n"
-          + "var visible = false\nvar online = false\nvar generation = UUID()\nvar state: State = .idle\n"
+          + "var visible = false\nvar viewVisible = false\nvar pinned = false\nvar online = false\nvar generation = UUID()\nvar state: State = .idle\n"
           + "var settledAttempt: (track: NotchMusicIdentity, failed: Bool, expires: Date)?\n"
           + "var artistCache: [String: (identity: NotchLyricsSupport.ArtistIdentity?, failed: Bool, expires: Date)] = [:]\n"
           + "var aliasWork: DispatchWorkItem?\nvar lastAliasRequest: TimeInterval = 0\n"
@@ -3080,6 +3083,8 @@ def main():
           + "var queueVisible = true\nvar queueLoading = false\nvar queueActionPending = false\n"
           + "var commandFailed = false\nvar queueActionFailed = false\nvar commandPending = false\n"
           + "var canSeek: Bool { playback?.canSeek == true }\n"
+          # Dragenstrung: apply() also tells the song pill about playback.
+          + "final class DragonFloatingLyricsController { static let shared = DragonFloatingLyricsController(); func playbackChanged(_ playback: NotchPlayback?) {} }\n"
           + "func beginAutomation(_ command: Command, playback: NotchPlayback) -> Bool { false }\nfunc cancelAutomationAction() {}\n"
           + "var process: Process?\nvar input: Pipe?\nlet queue = Scheduler()\n"
           + "lazy var commandWriter = NotchMusicCommandWriter { [queue = self.queue] in queue.async(execute: $0) }\n"

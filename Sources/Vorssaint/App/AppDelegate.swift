@@ -86,6 +86,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+#if DRAGON_SNAPSHOT
+        DragonSnapshot.start() // Dragenstrung: local design-check hook, dev builds only
+#endif
         NSApp.setActivationPolicy(.accessory)
         // Before any window exists, so nothing is ever built with the wrong
         // appearance and then repainted.
@@ -115,6 +118,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         // timer or shortcut. The onboarding can replace this set after the
         // person chooses what they actually want.
         FeaturePreset.prepareFirstRunAvailability(preserving: configuredFeatureKeys)
+        Defaults.uninstallTrimmedFeatures() // Dragenstrung
 
         // Redo a launch at login registration the system lost. The stored
         // choice is the last thing the user expressed in the app; startup
@@ -548,7 +552,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         // the popover draw its native material and corners there.
         popover.hasFullSizeContent = PanelSurface.popoverHostsFullSizeContent
         popover.delegate = self
-        let host = NSHostingController(rootView: MenuPanelView())
+        let host = NSHostingController(rootView: DragonMenuView())
         host.sizingOptions = .preferredContentSize
         popover.contentViewController = host
         AppAppearanceController.shared.follow(panel: popover)
@@ -2024,7 +2028,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             : nil) ?? NSScreen.withMouse
         let createdWindow = settingsWindow == nil
         if settingsWindow == nil {
-            let host = NSHostingController(rootView: SettingsView())
+            let host = NSHostingController(rootView: SettingsView().tint(Color(red: 1, green: 0.54, blue: 0)))
             // Empty on purpose: any automatic option here (.intrinsicContentSize,
             // .maxSize, .preferredContentSize) lets SwiftUI's content - which
             // varies wildly page to page, from a short toggle list to Kill
@@ -3015,6 +3019,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         // Setup just picked the installed features; a beta adds the companion
         // for a Command Bar user now.
         Defaults.installCompanionForBetaCommandBar(in: .standard)
+        Defaults.uninstallTrimmedFeatures() // Dragenstrung
     }
 
     private func markSupportUpdateIntroSeenIfCurrentUpdate() {

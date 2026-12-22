@@ -42,7 +42,9 @@ final class NotchQuickAccessMotion: ObservableObject {
         let token = generation
         interactive = false
         let animation: Animation? = animated
-            ? (visible ? .spring(duration: 0.38, bounce: 0.12).delay(delay) : .easeIn(duration: NotchQuickAccessLayout.withdrawalDuration))
+            // Dragenstrung: a bouncy drop in, a snappy tuck back (kept short,
+            // the window shrinks right after it).
+            ? (visible ? .bouncy(duration: 0.4).delay(delay) : .snappy(duration: NotchQuickAccessLayout.withdrawalDuration))
             : nil
         withAnimation(animation, completionCriteria: .logicallyComplete) {
             progress = visible ? 1 : 0
@@ -52,8 +54,18 @@ final class NotchQuickAccessMotion: ObservableObject {
         }
     }
 
+    /// Dragenstrung: the bottom pill's frame at a point of its drop.
+    func pillRect(progress: CGFloat) -> CGRect? {
+        let values = placements.filter { $0.side == .bottom }
+        guard let first = values.first else { return nil }
+        return NotchQuickAccessLayout.pillRect(count: values.count, edge: first.edge, top: first.top, progress: progress)
+    }
+
     func contains(_ point: CGPoint) -> Bool {
-        interactive && placements.contains { value in
+        guard interactive else { return false }
+        if let pill = pillRect(progress: 1), pill.contains(point) { return true }
+        return placements.contains { value in
+            guard value.side != .bottom else { return false }
             let center = value.center(progress: 1)
             return hypot(point.x - center.x, point.y - center.y) <= NotchQuickAccessLayout.diameter / 2
         }
@@ -82,13 +94,24 @@ struct NotchQuickAccessView: View {
     }
 
     var body: some View {
-        let drops = NotchQuickAccessDrops(placements: motion.placements, progress: motion.progress)
+        let sides = motion.placements.filter { $0.side != .bottom }
+        let row = motion.placements.filter { $0.side == .bottom }
+        let drops = NotchQuickAccessDrops(placements: sides, progress: motion.progress)
         let buttons = ZStack(alignment: .topLeading) {
-            ForEach(motion.placements) { placement in
+            ForEach(sides) { placement in
                 bubble(placement.button)
                     .scaleEffect(0.4 + 0.6 * motion.progress)
                     .opacity(Double(motion.progress))
                     .position(placement.center(progress: motion.progress))
+            }
+            // Dragenstrung: the bottom buttons share one pill that drops out
+            // from under the island.
+            if let rect = motion.pillRect(progress: motion.progress), !rect.isNull {
+                DragonQuickPill(service: service, buttons: row.map(\.button))
+                    .frame(width: rect.width, height: rect.height)
+                    .scaleEffect(0.9 + 0.1 * motion.progress, anchor: .top)
+                    .opacity(Double(min(1, motion.progress * 1.4)))
+                    .position(x: rect.midX, y: rect.midY)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

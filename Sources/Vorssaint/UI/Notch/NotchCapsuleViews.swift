@@ -223,6 +223,10 @@ struct NotchCapsuleRestingView: View {
                     if let percent = service.power.chargePercent {
                         Text("\(percent)%").font(Font(CapsuleLayout.smallFont as CTFont)).lineLimit(1)
                             .foregroundStyle(tint)
+                            // Dragenstrung: ember bar under the reading while charging.
+                            .overlay(alignment: .bottom) {
+                                DragonEmberChargeBar(percent: percent, charging: service.power.isCharging).offset(y: 4)
+                            }
                     }
                 case .agents:
                     NotchAgentRestingWing(leading: true)
@@ -233,7 +237,8 @@ struct NotchCapsuleRestingView: View {
                                         radius: CapsuleLayout.artworkSide(geometry) / 2)
                     }
                     if music.playback?.isPlaying == true {
-                        NotchLiveEqualizerBars(bars: 3, barWidth: 2, height: 10, tint: music.artworkTint?.color ?? .white)
+                        // Dragenstrung: live bars in the album colour.
+                        NotchLiveEqualizerBars(bars: 3, barWidth: 2, height: 10, tint: DragonTone.album(music.artworkTint))
                     }
                 case .none:
                     EmptyView()
@@ -300,10 +305,10 @@ struct NotchCapsuleMusicStrip: View {
                                            bars: NotchLayout.compactMusicBarCount,
                                            barWidth: NotchLayout.compactMusicBarWidth,
                                            height: CapsuleLayout.barsHeight(geometry),
-                                           tint: tint?.color ?? .white)
+                                           tint: DragonTone.album(tint))
                         .opacity(showsControl ? 0 : 1)
                     if showsControl {
-                        NotchMusicStripButton(playing: playing, tint: tint?.color ?? .white,
+                        NotchMusicStripButton(playing: playing, tint: DragonTone.album(tint),
                                               height: CapsuleLayout.barsHeight(geometry))
                             .transition(.opacity)
                     }
@@ -729,9 +734,8 @@ struct NotchCapsuleKeepAwakeStrip: View {
             HStack(spacing: CapsuleLayout.spacing) {
                 // The cup is wider than the slot other marks share; the
                 // capsule measures it as drawn.
-                Image(systemName: NotchKeepAwakeSupport.symbol)
-                    .font(.system(size: CapsuleLayout.symbolSize, weight: .medium))
-                    .foregroundStyle(.yellow)
+                // Dragenstrung: the ember dragon eye instead of the cup, in the cup's width.
+                DragonEyeGlyph(width: NotchKeepAwakeSupport.symbolWidth(NotchKeepAwakeSupport.symbol, size: CapsuleLayout.symbolSize))
                     .capsuleCentred(NotchKeepAwakeSupport.symbol)
                 if let end {
                     let text = NotchKeepAwakeSupport.compactText(until: end, now: now,

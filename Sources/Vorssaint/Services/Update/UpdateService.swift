@@ -100,6 +100,13 @@ final class UpdateService: ObservableObject {
     // MARK: - Check
 
     func check(manual: Bool) {
+        // Dragenstrung is a personal fork: never offer the official Vorssaint
+        // release as an update for it.
+        if Bundle.main.bundleIdentifier == "com.harpu.dragenstrung" {
+            state = .upToDate
+            availableNotes = nil
+            return
+        }
         if AppInfo.isDeveloperBuild {
             // No real update target; reflect the simulation default so the
             // notification UI can be exercised locally.

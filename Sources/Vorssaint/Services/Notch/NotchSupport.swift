@@ -344,9 +344,11 @@ enum NotchLayout {
     /// Beside a camera each side keeps the cover, or the lyrics and queue
     /// toggles, clear of it.
     static let musicBandSide: CGFloat = 70
-    static let musicArtworkSize: CGFloat = 56
-    /// The song's title and artist, a line each.
-    static let musicTitleHeight: CGFloat = 38
+    // Dragenstrung: a bigger cover (NotchNook-style) and room for the title,
+    // the artist and two lyric lines beside it.
+    static let musicArtworkSize: CGFloat = 72
+    /// The song's title and artist, a line each, then the sung and next lyric lines.
+    static let musicTitleHeight: CGFloat = 72
     static let musicTimelineHeight: CGFloat = 14
     static let musicTransportHeight: CGFloat = 44
     /// From the cover to the timeline, or to the buttons with nothing playing.
@@ -355,6 +357,8 @@ enum NotchLayout {
     static let musicCameraClearance: CGFloat = 6
     /// Below the buttons, as much room as the timeline keeps above them.
     static let musicBottomRoom: CGFloat = 8
+    /// Dragenstrung: the quiet "Up next" line under the buttons while a song plays.
+    static let musicUpNextHeight: CGFloat = 16
     /// Lyrics or the queue shorter than this give the player's place to the list.
     static let musicMinimumExtraHeight: CGFloat = 88
     /// The ruler and its clock read at the player's width.
@@ -676,7 +680,7 @@ enum NotchLayout {
     /// has no timeline. The optional volume row keeps its full control height.
     static func musicPlayerHeight(band: CGFloat, playing: Bool = true, showVolume: Bool = false) -> CGFloat {
         musicHeadHeight(band: band) + musicHeadSpacing
-            + (playing ? musicTimelineHeight + rowSpacing : 0) + musicTransportHeight + musicBottomRoom
+            + (playing ? musicTimelineHeight + rowSpacing + musicUpNextHeight : 0) + musicTransportHeight + musicBottomRoom
             + (showVolume ? rowSpacing + levelRowHeight : 0)
     }
 
@@ -1504,14 +1508,24 @@ struct NotchQuickAccessConfiguration: Equatable, Codable {
         return Self(side: side, actions: actions)
     }
 
+    /// Dragenstrung: a fixed set of buttons, all in one pill under the open
+    /// island. Nothing sits beside it. A button whose feature is off is left out.
     static func current(in defaults: UserDefaults = .standard) -> Self {
-        var configuration = stored(in: defaults)
-        configuration.buttons = configuration.shown(in: defaults)
-        return configuration
+        Self(buttons: dragonPill.filter { $0.action?.isAvailable(in: defaults) == true })
     }
 
-    /// The buttons the island shows. One whose section or feature is off
-    /// keeps its place, so it comes back there once that is on again.
+    private static let dragonPill: [NotchQuickButton] = {
+        let actions: [(NotchQuickAction, String)] = [
+            (.explore, ""), (.module(.timer), ""), (.module(.music), ""), (.module(.mixer), ""),
+            (.control(.microphone), ""), (.module(.notifications), ""), (.pin, ""), (.settings, ""),
+        ]
+        return actions.enumerated().map { index, item in
+            NotchQuickButton(id: UUID(uuidString: String(format: "00000000-0000-4000-8000-%012d", 101 + index))!,
+                             action: item.0, side: .bottom, label: item.1)
+        }
+    }()
+
+    /// The buttons whose section or feature is on.
     func shown(in defaults: UserDefaults = .standard) -> [NotchQuickButton] {
         buttons.filter { $0.action?.isAvailable(in: defaults) == true }
     }
@@ -1566,13 +1580,32 @@ enum NotchQuickAccessLayout {
     static let withdrawalDuration = 0.16
     static let hoverMargin: CGFloat = 16
     static let hoverExitDelay = 0.18
+    /// Dragenstrung: the bottom row is one pill: a slot per button, the
+    /// pill's height, its gap under the island and its side padding.
+    static let pillSlot: CGFloat = 30
+    static let pillHeight: CGFloat = 34
+    static let pillGap: CGFloat = 10
+    static let pillPadding: CGFloat = 8
 
     static func center(index: Int, progress: CGFloat, edge: CGFloat, top: CGFloat,
                        side: NotchQuickAccessSide) -> CGPoint {
         let phase = progress.isFinite ? min(1.1, max(0, progress)) : 0
+        if side == .bottom {
+            // Dragenstrung: starts tucked under the island, drops to its gap.
+            let drop = -pillHeight / 2 + phase * (pillGap + pillHeight)
+            return CGPoint(x: top + CGFloat(index) * pillSlot, y: edge + drop)
+        }
         let offset = -14 + phase * (14 + gap + diameter / 2)
-        if side == .bottom { return CGPoint(x: top + CGFloat(index) * rowSpacing, y: edge + offset) }
         return CGPoint(x: edge + (side == .left ? -offset : offset), y: top + CGFloat(index) * rowSpacing)
+    }
+
+    /// Dragenstrung: the whole bottom pill at a point of its drop.
+    static func pillRect(count: Int, edge: CGFloat, top: CGFloat, progress: CGFloat) -> CGRect {
+        guard count > 0 else { return .null }
+        let first = center(index: 0, progress: progress, edge: edge, top: top, side: .bottom)
+        let width = CGFloat(count) * pillSlot + pillPadding * 2
+        return CGRect(x: first.x - pillSlot / 2 - pillPadding, y: first.y - pillHeight / 2,
+                      width: width, height: pillHeight)
     }
 
     /// Hover is a continuous corridor, including the gaps and a forgiving rim.
@@ -1580,13 +1613,15 @@ enum NotchQuickAccessLayout {
     static func hoverRect(count: Int, edge: CGFloat, top: CGFloat,
                           side: NotchQuickAccessSide) -> CGRect {
         guard count > 0 else { return .null }
+        if side == .bottom {
+            // Dragenstrung: from the island's edge down to the pill's bottom.
+            let pill = pillRect(count: count, edge: edge, top: top, progress: 1)
+            return CGRect(x: pill.minX, y: edge, width: pill.width, height: pill.maxY - edge)
+                .insetBy(dx: -hoverMargin, dy: -hoverMargin)
+        }
         let first = center(index: 0, progress: 1, edge: edge, top: top, side: side)
         let last = center(index: min(3, count) - 1, progress: 1, edge: edge, top: top, side: side)
         let radius = diameter / 2
-        if side == .bottom {
-            return CGRect(x: first.x - radius, y: edge, width: last.x - first.x + diameter,
-                          height: first.y + radius - edge).insetBy(dx: -hoverMargin, dy: -hoverMargin)
-        }
         return CGRect(x: min(first.x - radius, edge), y: first.y - radius,
                       width: max(first.x + radius, edge) - min(first.x - radius, edge),
                       height: last.y - first.y + diameter)
@@ -1605,7 +1640,7 @@ enum NotchQuickAccessLayout {
             let index = indices[button.side, default: 0]
             indices[button.side] = index + 1
             let edge = button.side == .bottom ? body.maxY : button.side == .left ? body.minX : body.maxX
-            let span = CGFloat(count(button.side) - 1) * rowSpacing
+            let span = CGFloat(count(button.side) - 1) * (button.side == .bottom ? pillSlot : rowSpacing)
             let top = button.side == .bottom ? body.midX - span / 2 : sideTop
             return NotchQuickAccessPlacement(button: button, index: index, edge: edge, top: top)
         }
@@ -1613,7 +1648,8 @@ enum NotchQuickAccessLayout {
 
     static func hitTest(_ point: CGPoint, count: Int, edge: CGFloat, top: CGFloat,
                         side: NotchQuickAccessSide) -> Bool {
-        (0..<max(0, min(3, count))).contains { index in
+        if side == .bottom { return pillRect(count: count, edge: edge, top: top, progress: 1).contains(point) }
+        return (0..<max(0, min(3, count))).contains { index in
             let center = center(index: index, progress: 1, edge: edge, top: top, side: side)
             return hypot(point.x - center.x, point.y - center.y) <= diameter / 2
         }
@@ -1889,6 +1925,13 @@ enum NotchSupport {
         }
     }
 
+    /// Dragenstrung: the song pill pops on every new song, so playback is
+    /// watched whenever the island and its music section are on.
+    static func watchesMusicForPill(in defaults: UserDefaults = .standard) -> Bool {
+        isEnabled(in: defaults) && modules(in: defaults).contains(.music)
+            && (defaults.object(forKey: DefaultsKey.notchShowPlayingMusic) as? Bool ?? true)
+    }
+
     static func watchesMusicActivity(in defaults: UserDefaults = .standard) -> Bool {
         let choice = idleContent(in: defaults)
         // The companion can occupy an otherwise empty resting island. Keep
@@ -2026,7 +2069,9 @@ enum NotchSupport {
             .split(separator: ",").compactMap { NotchControlItem(rawValue: String($0)) }
         var seen = Set<NotchControlItem>()
         return (stored + NotchControlItem.allCases).filter {
-            seen.insert($0).inserted && !hidden.contains($0.rawValue) && $0.isAvailable(in: defaults)
+            // Dragenstrung: no level strips (volume) in the top row; the
+            // Volume mixer tile holds sound instead, so the row stays quiet.
+            seen.insert($0).inserted && !hidden.contains($0.rawValue) && $0.isAvailable(in: defaults) && !$0.isLevel
         }
     }
 
@@ -2709,7 +2754,7 @@ struct NotchGeometry: Equatable {
         return CGSize(width: width, height: min(height, screen.height - 48))
     }
     var peek: CGSize {
-        CGSize(width: min(screen.width - 24, max(cameraWidth + 110, 340)), height: safeContentTop + 52)
+        CGSize(width: min(screen.width - 24, max(cameraWidth + 110, 340)), height: safeContentTop + 62)
     }
     var expanded: CGSize { expandedSize(module: .controls) }
     var expandedWidth: CGFloat {
@@ -2820,7 +2865,8 @@ struct NotchGeometry: Equatable {
                 // Presets grow for the optional row; a custom height keeps
                 // its limit and the page can scroll to the controls.
                 let volume = musicShowsVolume ? NotchLayout.rowSpacing + NotchLayout.levelRowHeight : 0
-                let room = budget + (layout == .custom ? 0 : volume)
+                // Dragenstrung: a preset grows to the bigger player instead of clipping it.
+                let room = layout == .custom ? budget : max(budget, player) + volume
                 contentHeight = min(room, player + volume) + max(0, musicExtraHeight)
             case .system:
                 let cards = max(0, systemCards)

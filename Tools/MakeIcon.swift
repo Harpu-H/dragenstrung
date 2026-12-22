@@ -114,18 +114,15 @@ func renderAppIcon(px: Int) -> Data? {
 
 // MARK: - Menu bar glyph (template)
 
-// The mark is ~1.97:1, so fitting it into a fixed box made the width the
-// limiting side and left the height unused, rendering it far shorter than the
-// menu bar icons around it. Size from the height and let the width follow.
-let menuBarGlyphHeight: CGFloat = 12.5
-// Centered geometrically the mark reads high, since the thin ring tails carry
-// the bounding box below the planet body. Drop it onto the same visual floor
-// as its neighbours.
-let menuBarGlyphDrop: CGFloat = 1
-// Taller than the mark needs: the same canvas holds the compact Keep Awake
-// symbols. Keep in sync with BlackHoleGlyph.pointSize in
-// Sources/Vorssaint/App/StatusItemController.swift; `--selftest` enforces it.
-let menuBarCanvas = (width: 26, height: 20)
+// Dragenstrung: the eye is ~1.2:1, so size it from the height (16 pt, about
+// 19 pt wide) and let the width follow.
+let menuBarGlyphHeight: CGFloat = 16
+// The eye is symmetric, so it sits centered with no drop.
+let menuBarGlyphDrop: CGFloat = 0
+// 22 pt wide leaves about 1.5 pt each side of the eye, so it spaces like its
+// neighbours. The same canvas holds the compact Keep Awake symbols. It must match BlackHoleGlyph.pointSize in
+// Sources/Vorssaint/App/StatusItemController.swift; nothing checks this file against it, so change both together.
+let menuBarCanvas = (width: 22, height: 20)
 
 func renderMenuBarIcon(scale: Int) -> Data? {
     let width = menuBarCanvas.width * scale, height = menuBarCanvas.height * scale
@@ -135,7 +132,7 @@ func renderMenuBarIcon(scale: Int) -> Data? {
     NSGraphicsContext.saveGraphicsState()
     NSGraphicsContext.current = ctx
     // Height-limited target spanning the full canvas width: drawMark keeps the
-    // aspect ratio and centers, landing the mark at 24.6×12.5 pt. Coordinates
+    // aspect ratio and centers, landing the eye at about 19×16 pt. Coordinates
     // are bottom-up, so dropping it lowers y.
     let ink = menuBarGlyphHeight * CGFloat(scale)
     let y = (CGFloat(height) - ink) / 2 - menuBarGlyphDrop * CGFloat(scale)

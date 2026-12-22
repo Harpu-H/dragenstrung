@@ -938,6 +938,7 @@ enum DefaultsKey {
     static let notchAccessoriesEnabled = "notchAccessoriesEnabled"
     static let notchLyricsEnabled = "notchLyricsEnabled"
     static let notchLyricsOnline = "notchLyricsOnline"
+    static let dragonLyricsPillEnabled = "dragonLyricsPillEnabled" // Dragenstrung: synced lyrics in the song pill under the notch
     static let notchBrowserCovers = "notchBrowserCovers"
     static let notchLiveEqualizer = "notchLiveEqualizer"
     static let notchQueueEnabled = "notchQueueEnabled"
@@ -1603,6 +1604,7 @@ enum Defaults {
         DefaultsKey.notchAgentsPriceUpdates: true,
         DefaultsKey.notchLyricsEnabled: true,
         DefaultsKey.notchLyricsOnline: false,
+        DefaultsKey.dragonLyricsPillEnabled: false, // Dragenstrung: lyrics pill starts off
         DefaultsKey.notchBrowserCovers: false,
         DefaultsKey.notchLiveEqualizer: false,
         DefaultsKey.notchQueueEnabled: true,
@@ -2160,6 +2162,16 @@ enum Defaults {
         // The "all apps" output choice now lasts one session; a saved one
         // would move apps that chose their own output after every launch.
         defaults.removeObject(forKey: DefaultsKey.mixerUniversalOutputDevice)
+        uninstallTrimmedFeatures(in: defaults)
+    }
+
+    /// Dragenstrung: clears the stored "installed" flag of every trimmed tool,
+    /// after migrations and setup, so their upstream logic never runs.
+    static func uninstallTrimmedFeatures(in defaults: UserDefaults = .standard) {
+        for feature in AppFeature.trimmedInDragenstrung
+        where defaults.object(forKey: feature.availabilityKey) as? Bool != false {
+            defaults.set(false, forKey: feature.availabilityKey)
+        }
     }
 
     /// Start text filtering off for existing installations as well. A distinct

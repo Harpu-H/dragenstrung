@@ -47,7 +47,8 @@ enum FeatureHubLayoutTests {
             SettingsCard {
                 Text(group.rawValue)
                 ForEach(AppFeature.features(in: group), id: \.self) { feature in
-                    if [.clipboardHistory, .mixer, .screenRecorder, .fanControl].contains(feature) {
+                    // Dragenstrung: real rows for the shown stand-ins of the trimmed recorder and fan control.
+                    if [.clipboardHistory, .mixer, .screenshot, .monitorPower].contains(feature) {
                         FeatureRow(feature: feature).frame(height: 44)
                     } else {
                         Text(feature.rawValue).frame(height: 44)
@@ -192,6 +193,8 @@ enum FeatureHubLayoutTests {
         // AppKit clamps the viewport as soon as the document shrinks. If
         // the notice comes back before the queued adjustment, the new
         // bottom no longer reveals that intermediate clamp.
+        // Dragenstrung: fan control is trimmed; the last row is the monitor group's last feature.
+        let lastRow = AppFeature.monitorPower
         for restart in [false, true] {
             runtime.needsRestartToUnload = true
             runtime.offersNeverUsed = true
@@ -199,7 +202,7 @@ enum FeatureHubLayoutTests {
             let bottom = document.frame.height - scroll.contentView.bounds.height
             scrollToOffset(bottom - (restart ? 24 : 0))
             settle()
-            guard let initial = rowFrame(.fanControl), host.bounds.contains(initial) else {
+            guard let initial = rowFrame(lastRow), host.bounds.contains(initial) else {
                 suite.expect(false, "the last row is visible before both notice changes")
                 continue
             }
@@ -217,7 +220,7 @@ enum FeatureHubLayoutTests {
                 }
             }
             settle(animated: true)
-            let current = rowFrame(.fanControl)
+            let current = rowFrame(lastRow)
             suite.expect(abs(scroll.contentView.bounds.minY - offset) < 2,
                          "two pending notice changes preserve the distance from the bottom")
             suite.expect(current.map { abs($0.midY - initial.midY) < 2 && host.bounds.contains($0) } == true,
@@ -225,7 +228,8 @@ enum FeatureHubLayoutTests {
         }
         // Check the middle of the page as well as the last row: staying at
         // the document's bottom alone can hide a lost offscreen anchor.
-        for feature: AppFeature in [.clipboardHistory, .mixer, .screenRecorder, .fanControl] {
+        // Dragenstrung: trimmed screen recorder and fan control swapped for shown rows.
+        for feature: AppFeature in [.clipboardHistory, .mixer, .screenshot, lastRow] {
             runtime.needsRestartToUnload = false
             runtime.offersNeverUsed = true
             settle()
@@ -283,7 +287,8 @@ enum FeatureHubLayoutTests {
         let finderTitle = AppFeature.finderNewFile.hubTitle(L10n.shared.s, hub: hub)
         suite.expect(rows(matching: finderTitle).contains(.finderNewFile),
                      "the feature catalog finds a utility by its localized name")
-        suite.expect(rows(matching: hub.descSwitcher).contains(.switcher),
+        // Dragenstrung: the switcher is trimmed; clipboard history stands in.
+        suite.expect(rows(matching: hub.descClipboardHistory).contains(.clipboardHistory),
                      "the feature catalog finds a utility by its description")
         suite.expect(Set(AppFeature.features(in: .sound)).isSubset(of: rows(matching: hub.groupSound)),
                      "searching for a category shows its member features")

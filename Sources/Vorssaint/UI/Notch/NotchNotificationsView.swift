@@ -21,7 +21,7 @@ struct NotchNotificationsView: View {
                 }
             } else if service.items.isEmpty {
                 HStack(spacing: 14) {
-                    Image(systemName: "bell").font(.system(size: 26, weight: .light)).foregroundStyle(.white.opacity(0.6))
+                    Image(systemName: "bell").font(.system(size: 26, weight: .light)).foregroundStyle(DragonTone.ember.opacity(0.8))
                         .frame(width: 56, height: 56)
                         .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                     VStack(alignment: .leading, spacing: 4) {
@@ -35,7 +35,9 @@ struct NotchNotificationsView: View {
                 let rows = NotchLayout.railRows(count: service.items.count,
                                                 perRow: NotchLayout.railCapacity(width: size.width, itemWidth: 240, spacing: 8),
                                                 rowHeight: 120, spacing: 8, height: size.height)
-                let cardHeight = (size.height - CGFloat(rows - 1) * 8) / CGFloat(rows)
+                // Dragenstrung: a card stays compact at the top, like a phone's,
+                // instead of stretching to fill the page when there are few.
+                let cardHeight = min(120, (size.height - CGFloat(rows - 1) * 8) / CGFloat(rows))
                 NotchRail(items: service.items, rows: rows, itemWidth: 240, width: size.width) { item in
                     NotchNotificationRow(item: item, service: service, text: text)
                         .frame(height: cardHeight)
@@ -86,7 +88,9 @@ private struct NotchNotificationRow: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
                 NotchNotificationAppIcon(app: item.content.app, size: 18)
+                // Dragenstrung: the app name in ember, as on the arrival pill.
                 Text(item.content.app.isEmpty ? text.title : item.content.app)
+                    .foregroundStyle(DragonTone.ember)
                     .lineLimit(1)
                 Spacer(minLength: 4)
                 Text(item.received, format: .dateTime.hour().minute()).monospacedDigit()
@@ -114,12 +118,22 @@ private struct NotchNotificationRow: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
             if let message = feedback ?? (service.unavailableID == item.id ? text.unavailable : nil) {
-                Text(message).font(.caption).foregroundStyle(.orange).lineLimit(1)
+                Text(message).font(.caption).foregroundStyle(DragonTone.ember).lineLimit(1)
             }
         }
         .padding(12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14))
+        // Dragenstrung: a dark card with faint scales and a thin rim.
+        .background {
+            ZStack {
+                RoundedRectangle(cornerRadius: 14, style: .continuous).fill(.white.opacity(0.05))
+                DragonScales(color: .white, opacity: 0.1, scaleWidth: 12, fades: false)
+                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            }
+            .allowsHitTesting(false)
+        }
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
+            .strokeBorder(.white.opacity(0.12), lineWidth: 0.5).allowsHitTesting(false))
         .clipped()
         .accessibilityElement(children: .contain)
     }

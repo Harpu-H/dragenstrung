@@ -615,9 +615,10 @@ enum FeatureCatalogTests {
         suite.expect(AppFeature.availabilityDefaults.count == AppFeature.allCases.count
                 && Set(AppFeature.allCases.filter {
                     (AppFeature.availabilityDefaults[$0.availabilityKey] as? Bool) == true
-                }.map(\.rawValue)) == installedOnUpdate
+                }.map(\.rawValue)) == installedOnUpdate.subtracting(AppFeature.trimmedInDragenstrung.map(\.rawValue))
+                // Dragenstrung: trimmed tools ship uninstalled.
                 && AppFeature.allCases.allSatisfy {
-                    AppFeature.availabilityDefaults[$0.availabilityKey] as? Bool == $0.installedByDefault
+                    AppFeature.availabilityDefaults[$0.availabilityKey] as? Bool == ($0.installedByDefault && !$0.isTrimmed)
                 },
                "every feature an update already had stays installed and every other one ships uninstalled")
         suite.expect((AppFeature.availabilityDefaults[AppFeature.linearScroll.availabilityKey] as? Bool) == false
@@ -718,15 +719,16 @@ enum FeatureCatalogTests {
                                          encoding: .utf8)) ?? ""
         suite.expect(hubUndoSource.contains("setAvailable(batch, true, enablingFirstInstalls: false)"),
                "undoing the offer reinstalls without switching on what was never on")
+        // Dragenstrung: trimmed tools are listed in no group.
         suite.expect(FeatureGroup.allCases.map { AppFeature.features(in: $0).count }.reduce(0, +)
-                == AppFeature.allCases.count,
+                == AppFeature.allCases.count - AppFeature.trimmedInDragenstrung.count,
                "every feature belongs to exactly one group")
         suite.expect(!FeatureGroup.allCases.contains { AppFeature.features(in: $0).isEmpty },
                "no hub group is empty")
+        // Dragenstrung: the companion (.notchMascot) is trimmed from the list.
         suite.expect(AppFeature.features(in: .dynamicIsland) == [
             .notch, .notchCalendar, .notchNotifications, .notchGestures, .notchTimer,
             .notchAccessories, .notchLyrics, .notchQueue, .notchLiveEqualizer, .notchDownloads, .notchAgents, .notchWatch,
-            .notchMascot,
         ], "the Dynamic Island heads its own hub section, followed by its extensions")
         suite.expect(AppFeature.dynamicIslandExtensions
                 == Array(AppFeature.features(in: .dynamicIsland).dropFirst()),
@@ -735,7 +737,8 @@ enum FeatureCatalogTests {
                         == AppFeature.features(in: .dynamicIsland).filter { $0 != .notchMascot && $0 != .notchAgents }
                      && AppFeature.mixer.initialInstallGroup == [.mixer],
                      "choosing the island keeps Agents and the companion as separate installs")
-        suite.expect(AppFeature.dynamicIslandExtensions.contains(.notchMascot)
+        // Dragenstrung: the companion is trimmed, so it is no island extension.
+        suite.expect(!AppFeature.dynamicIslandExtensions.contains(.notchMascot)
                         && !AppFeature.notch.initialInstallGroup.contains(.notchMascot)
                         && AppFeature.notchMascot.permissions.isEmpty
                         && AppFeature.notchMascot.enabledKeys == [DefaultsKey.notchMascotEnabled]
@@ -858,7 +861,8 @@ enum FeatureCatalogTests {
                 && AppFeature.bluetoothSleep.energyProfile == .idle
                 && !AppFeature.bluetoothSleep.isBeta,
                "Bluetooth on sleep is an energy feature that costs nothing at rest")
-        suite.expect((AppFeature.availabilityDefaults[AppFeature.bluetoothSleep.availabilityKey] as? Bool) == true,
+        // Dragenstrung: Bluetooth on sleep is trimmed, so it ships uninstalled.
+        suite.expect((AppFeature.availabilityDefaults[AppFeature.bluetoothSleep.availabilityKey] as? Bool) == false,
                "Bluetooth on sleep ships installed, switched off, so its section is findable")
         suite.expect(AppFeature.bluetoothSleep.settingsDestination
                 == FeatureSettingsDestination(.energy, sectionAnchor: .bluetoothSleep)

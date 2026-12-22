@@ -121,10 +121,10 @@ enum PanelSurface {
 }
 
 func sectionTitle(_ text: String) -> some View {
-    Text(text.uppercased())
-        .font(.system(size: 10, weight: .semibold))
-        .kerning(0.5)
-        .foregroundStyle(.secondary)
+    // Dragenstrung: a quiet label, not shouted in capitals.
+    Text(text.prefix(1).uppercased() + text.dropFirst().lowercased())
+        .font(.system(size: 11, weight: .medium))
+        .foregroundStyle(.white.opacity(0.45))
 }
 
 extension View {

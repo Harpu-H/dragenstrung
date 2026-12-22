@@ -26,8 +26,22 @@ final class NotchAudioLevelService: ObservableObject {
     private var readerID: UUID?
     private var silence = NotchAudioLevelSupport.SilenceMemory()
     private var stopWork: DispatchWorkItem?
+    /// Dragenstrung: bars on screen right now. The tap only runs while some
+    /// are, so a song playing with no visualizer in sight costs nothing.
+    private var consumers = 0
 
     private init() {}
+
+    func consumerAppeared() {
+        consumers += 1
+        if consumers == 1 { playbackChanged(NotchMusicService.shared.playback) }
+    }
+
+    func consumerDisappeared() {
+        consumers = max(0, consumers - 1)
+        // Short grace, so a page switch does not rebuild the tap.
+        if consumers == 0 { scheduleStop() }
+    }
 
     func syncWithPreferences() {
         enabled = AppFeature.notchLiveEqualizer.isAvailable && NotchSupport.isEnabled()
@@ -56,7 +70,7 @@ final class NotchAudioLevelService: ObservableObject {
     }
 
     private func playbackChanged(_ playback: NotchPlayback?) {
-        guard enabled, let playback, playback.isPlaying,
+        guard enabled, consumers > 0, let playback, playback.isPlaying,
               let pid = playback.track.appPID, pid > 0 else {
             // Pausing or stopping arms the next play to read again.
             silence.rearm()
@@ -144,8 +158,11 @@ final class NotchAudioLevelService: ObservableObject {
     private func scheduleStop() {
         guard reader != nil || levels != nil, stopWork == nil else { return }
         let work = DispatchWorkItem { [weak self] in
-            self?.stopWork = nil
-            self?.stop()
+            guard let self else { return }
+            self.stopWork = nil
+            // Bars came back during the grace while still playing: keep reading.
+            if self.consumers > 0, NotchMusicService.shared.playback?.isPlaying == true { return }
+            self.stop()
         }
         stopWork = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5, execute: work)

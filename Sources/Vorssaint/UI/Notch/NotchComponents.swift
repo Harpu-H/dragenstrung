@@ -48,6 +48,59 @@ struct NotchButtonStyle: ButtonStyle {
 
 extension NotchArtworkTint {
     var color: Color { Color(.sRGB, red: red, green: green, blue: blue, opacity: 1) }
+    /// Dragenstrung accent: the cover's second colour, or ember orange.
+    var accentColor: Color { (accent ?? Self.ember).color }
+}
+
+extension NotchArtworkTint.Accent {
+    var color: Color { Color(.sRGB, red: red, green: green, blue: blue, opacity: 1) }
+}
+
+/// Dragenstrung: accent for a cover that may have no tint at all.
+func dragonAccent(_ tint: NotchArtworkTint?) -> Color {
+    tint?.accentColor ?? NotchArtworkTint.ember.color
+}
+
+/// Dragenstrung: overlapping dragon scales, drawn as rows of arcs. Used very
+/// faintly behind the closed pill and the open notch, tinted by the accent.
+struct DragonScales: View {
+    var color: Color
+    var opacity: Double = 0.14
+    var scaleWidth: CGFloat = 20
+    /// Fade from strong at the trailing bottom corner to faint at the top leading.
+    var fades = true
+
+    var body: some View {
+        Canvas { context, size in
+            let w = scaleWidth, h = scaleWidth * 0.6
+            var path = Path()
+            var row = 0
+            var y: CGFloat = 0
+            while y < size.height + h {
+                let shift = row.isMultiple(of: 2) ? 0 : w / 2
+                var x: CGFloat = -w + shift
+                while x < size.width + w {
+                    path.move(to: CGPoint(x: x, y: y + h))
+                    path.addQuadCurve(to: CGPoint(x: x + w, y: y + h), control: CGPoint(x: x + w / 2, y: y - h * 0.1))
+                    x += w
+                }
+                y += h / 2
+                row += 1
+            }
+            context.stroke(path, with: .color(color), lineWidth: 1.2)
+        }
+        .opacity(opacity)
+        .mask {
+            if fades {
+                RadialGradient(colors: [.white, .white.opacity(0.25)], center: .bottomTrailing,
+                               startRadius: 0, endRadius: 520)
+            } else {
+                Color.white
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
 }
 
 /// The bars with the live levels attached. Only this small view observes the
@@ -63,6 +116,8 @@ struct NotchLiveEqualizerBars: View {
     var body: some View {
         NotchEqualizerBars(isPlaying: isPlaying, bars: bars, barWidth: barWidth, height: height, tint: tint,
                            live: audio.levels)
+            .onAppear { audio.consumerAppeared() }
+            .onDisappear { audio.consumerDisappeared() }
     }
 }
 
@@ -808,15 +863,16 @@ struct NotchControlSurface: ViewModifier {
                     content.background(.white.opacity(selected ? 0.12 : 0.065), in: shape)
                         .glassEffect(.regular.interactive(interactive), in: shape)
                 } else {
-                    content.background(.white.opacity(selected ? 0.12 : 0.065), in: shape)
+                    // Dragenstrung: a faint fill under a hairline outline.
+                    content.background(.white.opacity(selected ? 0.08 : 0.02), in: shape)
                 }
 #else
-                content.background(.white.opacity(selected ? 0.12 : 0.065), in: shape)
+                content.background(.white.opacity(selected ? 0.08 : 0.02), in: shape)
 #endif
             }
         }
         .overlay {
-            shape.strokeBorder(.white.opacity(contrast == .increased ? 0.5 : 0), lineWidth: 0.75)
+            shape.strokeBorder(.white.opacity(contrast == .increased ? 0.5 : 0.08), lineWidth: 0.75)
                 .allowsHitTesting(false)
         }
     }

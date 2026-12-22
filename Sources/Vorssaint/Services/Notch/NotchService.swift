@@ -365,6 +365,8 @@ final class NotchService: ObservableObject {
     /// The display the island is on. The pointer choice keeps it there until
     /// the island rests, so a preference sync never moves an open island.
     private var displayID: CGDirectDisplayID?
+    /// Dragenstrung: the display the island sits on, for the pills under it.
+    var dragonDisplayID: CGDirectDisplayID? { displayID }
     private var followsPointer = false
     /// Every other display shows a copy of the closed island.
     private var showsOnAllDisplays = false
@@ -1041,7 +1043,7 @@ final class NotchService: ObservableObject {
     }
     /// A detail's title, the app panel's, or the island's own with no sections.
     var detailTitle: String {
-        if showingAppPanel { return "Vorssaint" }
+        if showingAppPanel { return AppInfo.name }
         let language = L10n.shared.language
         guard let metric = selectedMetric else { return FeatureStrings.notch(language).title }
         // The fan card opens Fan Control, so its page shares that title.
@@ -1452,6 +1454,8 @@ final class NotchService: ObservableObject {
         NotchDownloadService.shared.stop()
         NotchCalendarService.shared.stop()
         NotchNotificationService.shared.stop()
+        // Dragenstrung: the pill goes with the inbox, on lock too.
+        DragonNotificationPillController.shared.clear()
         AgentUsageService.shared.pause()
         settingsSignature = ""
         expanded = false
@@ -1788,7 +1792,9 @@ final class NotchService: ObservableObject {
             }
             guard !hoverState.suppressed, (notice == nil || hiddenUntilHover), !expanded, !peeking, !dragPlaceholder,
                   hoverOpeningEnabled else { return }
-            if !hiddenInFullscreen, compactActivity != nil, compactActivityGeometry.compactActivityWingWidth > 0,
+            // Dragenstrung: the music strip still peeks on hover, to show the song.
+            if !hiddenInFullscreen, compactActivity != nil, compactActivity != .music,
+               compactActivityGeometry.compactActivityWingWidth > 0,
                !UserDefaults.standard.bool(forKey: DefaultsKey.notchHoverExpands) { return }
             let work = DispatchWorkItem { [weak self] in
                 guard let self else { return }
@@ -4991,11 +4997,12 @@ final class NotchService: ObservableObject {
                 .store(in: &subscriptions)
         }
         if NotchSupport.routes(.systemNotification) {
-            NotchNotificationService.shared.received.sink { [weak self] item in
-                guard let self else { return }
-                let shown = self.show(NotchNotice(event: .systemNotification, title: item.content.title,
-                                                 detail: item.content.body, symbol: "bell.fill", notification: item.content, notificationID: item.id))
-                if shown, !self.expanded, self.captureControls == nil, !self.dragPlaceholder {
+            // Dragenstrung: an arrival drops as a pill under the notch instead
+            // of growing the island. The native banner steps aside only when
+            // "dismiss native notifications" is on (hideNative checks it), and
+            // only when the pill took it; otherwise the native banner stays.
+            NotchNotificationService.shared.received.sink { item in
+                if DragonNotificationPillController.shared.present(item) {
                     NotchNotificationService.shared.hideNative(item.id)
                 }
             }.store(in: &subscriptions)
@@ -5246,6 +5253,14 @@ final class NotchService: ObservableObject {
         if let reaction { reactMascot(reaction) }
     }
 
+#if DRAGON_SNAPSHOT
+    /// Dragenstrung: the snapshot hook opens the hover peek without a pointer.
+    func dragonPeekForSnapshot() {
+        guard running, !expanded, !peeking else { return }
+        mutatePresentation(transitionContent: .reveal) { self.peeking = true }
+    }
+#endif
+
     private func syncVisibleConsumers() {
         syncMenuSpaceMonitoring()
         guard running, !suspended else { releaseMonitor(); return }
@@ -5265,6 +5280,9 @@ final class NotchService: ObservableObject {
             && !showingAppPanel && !showingSections && !showingCommandBar)
             || ((!hiddenUntilHover || NotchSupport.hiddenShowsActivity())
                 && (NotchSupport.watchesMusicActivity() || NotchSupport.routes(.track))))
+            // Dragenstrung: the song pill under the notch needs the song even
+            // while the island is hidden or rests on something else.
+            || (modules.contains(.music) && NotchSupport.watchesMusicForPill())
         if musicWanted { NotchMusicService.shared.start() } else { NotchMusicService.shared.stop() }
         let needs = expanded && selected == .system && selectedMetric == nil && modules.contains(.system) && !showingAppPanel
             && !showingSections && !showingCommandBar

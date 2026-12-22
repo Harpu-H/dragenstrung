@@ -41,8 +41,8 @@ struct NotchKeepAwakeStrip: View {
             HStack(spacing: 0) {
                 Group {
                     if wing >= 28 {
-                        Image(systemName: NotchKeepAwakeSupport.symbol)
-                            .font(.system(size: iconSize, weight: .medium))
+                        // Dragenstrung: the ember dragon eye instead of the cup.
+                        DragonEyeGlyph(width: iconSize * 1.25)
                     }
                 }
                 .padding(.leading, geometry.compactActivityEdgeInset(boxHeight: iconSize, radius: iconSize / 2))

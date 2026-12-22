@@ -92,6 +92,15 @@ struct NotchNotificationInbox {
         return arrivals
     }
 
+#if DRAGON_SNAPSHOT
+    /// Dragenstrung: the design-check hook adds a made-up message.
+    mutating func dragonInsert(_ item: NotchSystemNotification) {
+        seen.insert(item.id)
+        items.insert(item, at: 0)
+        if items.count > NotchNotificationSupport.maximumItems { items.removeLast() }
+    }
+#endif
+
     mutating func dismiss(_ id: UUID) {
         items.removeAll { $0.id == id }
         pendingItems.removeAll { $0.id == id }

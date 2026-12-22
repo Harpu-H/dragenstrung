@@ -10,6 +10,82 @@ struct NotchArtworkTint: Equatable {
     let red: Double
     let green: Double
     let blue: Double
+    /// Dragenstrung: a second, brighter colour from the same cover for the
+    /// accents (equalizer, play ring, scale handle, scales). Nil falls back to
+    /// ember orange in the views.
+    var accent: Accent? = nil
+
+    struct Accent: Equatable {
+        let red: Double
+        let green: Double
+        let blue: Double
+    }
+
+    /// Ember orange, #FF8A00: the accent for covers with no colour of their own.
+    static let ember = Accent(red: 1, green: 138.0 / 255, blue: 0)
+
+    /// Dragenstrung palette from a small grid of cover pixels (RGB 0...1).
+    /// Pixels are grouped into twelve hue buckets weighted by how vivid they
+    /// are; the heaviest bucket is the glow, and the heaviest bucket at least
+    /// 40 degrees away is the accent (else a brightened glow). Grey covers
+    /// return nil so the views use ember orange.
+    static func palette(from pixels: [(Double, Double, Double)]) -> NotchArtworkTint? {
+        struct Bucket { var weight = 0.0, r = 0.0, g = 0.0, b = 0.0 }
+        var buckets = [Bucket](repeating: Bucket(), count: 12)
+        for (r, g, b) in pixels {
+            let hi = max(r, g, b), lo = min(r, g, b), delta = hi - lo
+            guard hi > 0.12, delta / max(hi, 0.001) > 0.22 else { continue }
+            var hue: Double
+            if hi == r { hue = ((g - b) / delta).truncatingRemainder(dividingBy: 6) }
+            else if hi == g { hue = (b - r) / delta + 2 }
+            else { hue = (r - g) / delta + 4 }
+            hue = (hue * 60 + 360).truncatingRemainder(dividingBy: 360)
+            let weight = (delta / hi) * hi
+            let index = min(11, Int(hue / 30))
+            buckets[index].weight += weight
+            buckets[index].r += r * weight; buckets[index].g += g * weight; buckets[index].b += b * weight
+        }
+        let ranked = buckets.indices.filter { buckets[$0].weight > 0 }.sorted { buckets[$0].weight > buckets[$1].weight }
+        guard let first = ranked.first else { return nil }
+        func mean(_ i: Int) -> (Double, Double, Double) {
+            let k = buckets[i]; return (k.r / k.weight, k.g / k.weight, k.b / k.weight)
+        }
+        let main = mean(first)
+        guard var tint = from(red: main.0, green: main.1, blue: main.2) else { return nil }
+        let second = ranked.dropFirst().first { i in
+            let gap = abs(i - first) % 12
+            return min(gap, 12 - gap) >= 2 && buckets[i].weight >= buckets[first].weight * 0.08
+        }
+        tint.accent = brightened(second.map(mean) ?? main, rotate: second == nil)
+        return tint
+    }
+
+    /// Lifts a colour to a vivid, bright version that reads on black.
+    private static func brightened(_ rgb: (Double, Double, Double), rotate: Bool) -> Accent {
+        let (r, g, b) = rgb
+        let hi = max(r, g, b), lo = min(r, g, b), delta = hi - lo
+        var hue = 0.0
+        if delta > 0 {
+            if hi == r { hue = ((g - b) / delta).truncatingRemainder(dividingBy: 6) }
+            else if hi == g { hue = (b - r) / delta + 2 }
+            else { hue = (r - g) / delta + 4 }
+            hue = (hue * 60 + 360).truncatingRemainder(dividingBy: 360)
+        }
+        // One colour only: shift 30 degrees so the accent still differs from the glow.
+        if rotate { hue = (hue + 30).truncatingRemainder(dividingBy: 360) }
+        let s = 0.78, v = 1.0
+        let c = v * s, x = c * (1 - abs((hue / 60).truncatingRemainder(dividingBy: 2) - 1)), m = v - c
+        let (rr, gg, bb): (Double, Double, Double)
+        switch hue {
+        case ..<60: (rr, gg, bb) = (c, x, 0)
+        case ..<120: (rr, gg, bb) = (x, c, 0)
+        case ..<180: (rr, gg, bb) = (0, c, x)
+        case ..<240: (rr, gg, bb) = (0, x, c)
+        case ..<300: (rr, gg, bb) = (x, 0, c)
+        default: (rr, gg, bb) = (c, 0, x)
+        }
+        return Accent(red: rr + m, green: gg + m, blue: bb + m)
+    }
 
     static func from(red: Double, green: Double, blue: Double) -> NotchArtworkTint? {
         let channels = [red, green, blue]

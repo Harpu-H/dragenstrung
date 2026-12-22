@@ -17,6 +17,11 @@ final class NotchLyricsService: ObservableObject {
     private var session: URLSession?
     private var generation = UUID()
     private var visible = false
+    /// Dragenstrung: what the notch page itself asked for, kept apart from
+    /// `visible` so the floating lyrics can keep loading while the page is shut.
+    private var viewVisible = false
+    /// Dragenstrung: the floating desktop lyrics want lyrics for the song playing.
+    private var pinned = false
     private var online = false
     private var settledAttempt: (track: NotchMusicIdentity, failed: Bool, expires: Date)?
     private var artistCache: [String: (identity: NotchLyricsSupport.ArtistIdentity?, failed: Bool, expires: Date)] = [:]
@@ -68,7 +73,9 @@ final class NotchLyricsService: ObservableObject {
     func update(playback: NotchPlayback?, visible: Bool) {
         guard NotchLyricsSupport.isEnabled() else { stop(); return }
         let next = playback.map(NotchMusicIdentity.init)
-        let wanted = visible && next != nil
+        // Dragenstrung: the floating lyrics pin loading on, whatever the page wants.
+        viewVisible = visible
+        let wanted = (visible || pinned) && next != nil
         let online = NotchLyricsSupport.onlineEnabled()
         let changedTrack = next != nil && next != track && !isShortened(next, playback: playback)
         guard changedTrack || wanted != self.visible || online != self.online else { return }
@@ -101,7 +108,8 @@ final class NotchLyricsService: ObservableObject {
             }
         }
         guard next != track else { spotifyStart = nil; return }
-        let wasVisible = visible
+        // Dragenstrung: the page's own request; update() adds the floating pin.
+        let wasVisible = viewVisible
         cancel()
         spotifyStart = sample
         memory.select(next)
@@ -125,7 +133,20 @@ final class NotchLyricsService: ObservableObject {
     func adjustOffset(by amount: Double) { memory.adjustOffset(by: amount) }
     func resetOffset() { memory.resetOffset() }
 
+    /// Dragenstrung: the floating desktop lyrics ask for lyrics while they are
+    /// on and something plays, so the notch page closing does not stop them.
+    func setPinned(_ pinned: Bool, playback: NotchPlayback?) {
+        guard pinned != self.pinned else { return }
+        self.pinned = pinned
+        guard NotchLyricsSupport.isEnabled() else { return }
+        update(playback: playback, visible: viewVisible)
+    }
+
     func hide() {
+        viewVisible = false
+        // Dragenstrung: while the floating lyrics are pinned, only the page's
+        // request goes; the load for the song playing carries on.
+        if pinned, NotchLyricsSupport.isEnabled() { return }
         cancel()
         visible = false
         if !NotchLyricsSupport.isEnabled() {
@@ -140,6 +161,7 @@ final class NotchLyricsService: ObservableObject {
     func stop() {
         cancel()
         visible = false
+        viewVisible = false // Dragenstrung
         online = false
         spotifyStart = nil
         memory.clear()

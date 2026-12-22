@@ -166,6 +166,12 @@ struct NotchView: View {
                 .id(notice.clickTarget)
                 .transition(.opacity)
             }
+        } else if service.peeking, NotchMusicService.shared.playback != nil {
+            // Dragenstrung: hovering shows the song with three controls.
+            DragonMusicPeek(topInset: service.geometry.safeContentTop)
+        } else if service.peeking, !service.modules.isEmpty {
+            // Dragenstrung: the idle peek in the same style as the music one.
+            DragonIdlePeek(topInset: service.geometry.safeContentTop)
         } else if service.peeking {
             HStack {
                 navigation
@@ -441,7 +447,8 @@ struct NotchView: View {
         } else if band.sectionsButton {
             // Without the floating button, the sections stay one click away;
             // the row keeps it room before the page's own controls.
-            NotchSectionsButton(action: service.toggleSections)
+            // Dragenstrung: as a row of page tabs.
+            DragonPageTabs(service: service)
         }
     }
 
@@ -539,7 +546,10 @@ struct NotchView: View {
 
     @ViewBuilder private var content: some View {
         if service.showingAppPanel {
-            MenuPanelView(notchSize: pageSize)
+            // Dragenstrung: switches and selections in ember.
+            // Dragenstrung: the short menu first; "All controls" opens the full panel.
+            DragonMenuView(notchSize: pageSize)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         } else if let metric = service.selectedMetric {
             if metric == .fan {
                 NotchFanControlView()
@@ -562,7 +572,8 @@ struct NotchView: View {
                     .notchBand(trailing: { NotchClearNotificationsButton() })
             case .downloads: NotchDownloadsView(size: pageSize)
             case .calendar: NotchCalendarView(size: pageSize)
-            case .controls: NotchControlsView(service: service, size: pageSize)
+            // Dragenstrung: the home shows the Now view or the controls.
+            case .controls: DragonHome(service: service, size: pageSize)
             case .mixer: NotchMixerView(size: pageSize)
             case .music: NotchMusicView(size: pageSize, extrasHeight: service.geometry.musicExtrasHeight)
             case .clipboard: NotchClipboardView(service: service, size: pageSize)
@@ -706,13 +717,17 @@ struct NotchRestingStrip: View {
                         case .music:
                             if music.playback?.isPlaying == true {
                                 NotchLiveEqualizerBars(bars: 3, barWidth: 2, height: 11,
-                                                       tint: music.artworkTint?.color ?? .white)
+                                                       tint: dragonAccent(music.artworkTint))
                             }
                         case .battery:
                             if let percent = service.power.chargePercent {
                                 Text("\(percent)%").font(.system(size: 9, weight: .medium)).monospacedDigit()
                                     .foregroundStyle(batteryTint)
                                     .lineLimit(1)
+                                    // Dragenstrung: ember bar under the reading while charging.
+                                    .overlay(alignment: .bottom) {
+                                        DragonEmberChargeBar(percent: percent, charging: service.power.isCharging).offset(y: 4)
+                                    }
                                     .padding(.trailing, restingBatteryInset)
                             }
                         case .agents:

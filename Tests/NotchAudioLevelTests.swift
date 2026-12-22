@@ -200,7 +200,10 @@ enum NotchAudioLevelLifecycleContract {
             service.syncWithPreferences()
             drain()
         }
+        // Dragenstrung: the tap only runs while equalizer bars are on screen.
+        service.consumerAppeared()
         defer {
+            service.consumerDisappeared()
             enable(false)
             NSWorkspace.shared.accessibilityDisplayShouldReduceMotion = false
             music.playback = nil

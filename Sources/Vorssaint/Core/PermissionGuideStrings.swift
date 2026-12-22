@@ -52,7 +52,7 @@ extension PermissionGuideStrings {
     static let ko = PermissionGuideStrings(
         title: "한 단계만 남았습니다",
         stepOpen: "macOS가 시스템 설정의 올바른 목록을 열었습니다.",
-        stepToggle: "그 목록에서 Vorssaint를 켜세요.",
+        stepToggle: "그 목록에서 Dragenstrung를 켜세요.",
         stepReturn: "여기로 돌아오세요. 이 카드가 자동으로 확인합니다.",
         waiting: "권한을 기다리는 중…",
         granted: "권한이 허용되었습니다!",
@@ -64,7 +64,7 @@ extension PermissionGuideStrings {
     static let uk = PermissionGuideStrings(
         title: "Залишився один крок",
         stepOpen: "macOS відкрила Системні параметри на потрібному списку.",
-        stepToggle: "Увімкніть Vorssaint у тому списку.",
+        stepToggle: "Увімкніть Dragenstrung у тому списку.",
         stepReturn: "Поверніться. Ця картка помітить сама.",
         waiting: "Очікування дозволу…",
         granted: "Дозвіл надано!",
@@ -79,7 +79,7 @@ extension PermissionGuideStrings {
     static let enUS = PermissionGuideStrings(
         title: "One step left",
         stepOpen: "macOS opened System Settings on the right list.",
-        stepToggle: "Turn Vorssaint on in that list.",
+        stepToggle: "Turn Dragenstrung on in that list.",
         stepReturn: "Come back. This card notices by itself.",
         waiting: "Waiting for the permission…",
         granted: "Permission granted!",
@@ -92,12 +92,12 @@ extension PermissionGuideStrings {
     static let nl = PermissionGuideStrings(
         title: "Nog één stap",
         stepOpen: "macOS heeft Systeeminstellingen bij de juiste lijst geopend.",
-        stepToggle: "Schakel Vorssaint in die lijst in.",
+        stepToggle: "Schakel Dragenstrung in die lijst in.",
         stepReturn: "Kom terug. Deze kaart merkt het vanzelf.",
         waiting: "Wachten op toestemming…",
         granted: "Toestemming verleend!",
         closeHelp: "Sluit",
-        staleHint: "Staat Vorssaint al aan in die lijst? Die vermelding hoort bij een eerdere kopie van de app. Begin opnieuw om deze te vervangen.",
+        staleHint: "Staat Dragenstrung al aan in die lijst? Die vermelding hoort bij een eerdere kopie van de app. Begin opnieuw om deze te vervangen.",
         startOver: "Begin opnieuw",
         relaunch: "Herstart om toe te passen"
     )
@@ -105,7 +105,7 @@ extension PermissionGuideStrings {
     static let ptBR = PermissionGuideStrings(
         title: "Falta um passo",
         stepOpen: "O macOS abriu os Ajustes do Sistema na lista certa.",
-        stepToggle: "Ligue o Vorssaint nessa lista.",
+        stepToggle: "Ligue o Dragenstrung nessa lista.",
         stepReturn: "Volte para cá. Este cartão percebe sozinho.",
         waiting: "Esperando a permissão…",
         granted: "Permissão concedida!",
@@ -118,7 +118,7 @@ extension PermissionGuideStrings {
     static let tr = PermissionGuideStrings(
         title: "Bir adım kaldı",
         stepOpen: "macOS, Sistem Ayarları’nı doğru listede açtı.",
-        stepToggle: "O listede Vorssaint’i açın.",
+        stepToggle: "O listede Dragenstrung’i açın.",
         stepReturn: "Buraya dönün. Bu kart kendiliğinden fark eder.",
         waiting: "İzin bekleniyor…",
         granted: "İzin verildi!",
@@ -131,7 +131,7 @@ extension PermissionGuideStrings {
     static let ru = PermissionGuideStrings(
         title: "Остался один шаг",
         stepOpen: "macOS открыл Системные настройки на нужном списке.",
-        stepToggle: "Включите Vorssaint в этом списке.",
+        stepToggle: "Включите Dragenstrung в этом списке.",
         stepReturn: "Вернитесь сюда. Карточка заметит сама.",
         waiting: "Ожидание разрешения…",
         granted: "Разрешение получено!",
@@ -144,7 +144,7 @@ extension PermissionGuideStrings {
     static let es = PermissionGuideStrings(
         title: "Falta un paso",
         stepOpen: "macOS abrió los Ajustes del Sistema en la lista correcta.",
-        stepToggle: "Activa Vorssaint en esa lista.",
+        stepToggle: "Activa Dragenstrung en esa lista.",
         stepReturn: "Vuelve aquí. Esta tarjeta lo nota sola.",
         waiting: "Esperando el permiso…",
         granted: "¡Permiso concedido!",
@@ -157,7 +157,7 @@ extension PermissionGuideStrings {
     static let ca = PermissionGuideStrings(
         title: "Queda un pas",
         stepOpen: "El macOS ha obert l’app Configuració del Sistema a la llista correcta.",
-        stepToggle: "Activa el Vorssaint en aquesta llista.",
+        stepToggle: "Activa el Dragenstrung en aquesta llista.",
         stepReturn: "Torna aquí. Aquesta targeta ho detecta automàticament.",
         waiting: "S’està esperant el permís…",
         granted: "Permís concedit!",
@@ -170,7 +170,7 @@ extension PermissionGuideStrings {
     static let sk = PermissionGuideStrings(
         title: "Ostáva jeden krok",
         stepOpen: "macOS otvoril Systémové nastavenia na správnom zozname.",
-        stepToggle: "V tomto zozname zapnite Vorssaint.",
+        stepToggle: "V tomto zozname zapnite Dragenstrung.",
         stepReturn: "Vráťte sa sem. Táto karta si to všimne sama.",
         waiting: "Čaká sa na povolenie…",
         granted: "Povolenie udelené!",
@@ -183,7 +183,7 @@ extension PermissionGuideStrings {
     static let cs = PermissionGuideStrings(
         title: "Zbývá jeden krok",
         stepOpen: "macOS otevřel Nastavení systému na správném seznamu.",
-        stepToggle: "V tomto seznamu zapněte Vorssaint.",
+        stepToggle: "V tomto seznamu zapněte Dragenstrung.",
         stepReturn: "Vraťte se sem. Tato karta si toho všimne sama.",
         waiting: "Čeká se na oprávnění…",
         granted: "Oprávnění uděleno!",
@@ -196,7 +196,7 @@ extension PermissionGuideStrings {
     static let de = PermissionGuideStrings(
         title: "Ein Schritt fehlt",
         stepOpen: "macOS hat die Systemeinstellungen mit der richtigen Liste geöffnet.",
-        stepToggle: "Schalte Vorssaint in dieser Liste ein.",
+        stepToggle: "Schalte Dragenstrung in dieser Liste ein.",
         stepReturn: "Komm zurück. Diese Karte merkt es von selbst.",
         waiting: "Warten auf die Berechtigung…",
         granted: "Berechtigung erteilt!",
@@ -209,7 +209,7 @@ extension PermissionGuideStrings {
     static let fr = PermissionGuideStrings(
         title: "Plus qu’une étape",
         stepOpen: "macOS a ouvert les Réglages Système sur la bonne liste.",
-        stepToggle: "Activez Vorssaint dans cette liste.",
+        stepToggle: "Activez Dragenstrung dans cette liste.",
         stepReturn: "Revenez ici. Cette carte le remarque toute seule.",
         waiting: "En attente de l’autorisation…",
         granted: "Autorisation accordée\u{00A0}!",
@@ -222,7 +222,7 @@ extension PermissionGuideStrings {
     static let it = PermissionGuideStrings(
         title: "Manca un passo",
         stepOpen: "macOS ha aperto le Impostazioni di Sistema sull’elenco giusto.",
-        stepToggle: "Attiva Vorssaint in quell’elenco.",
+        stepToggle: "Attiva Dragenstrung in quell’elenco.",
         stepReturn: "Torna qui. Questa scheda se ne accorge da sola.",
         waiting: "In attesa del permesso…",
         granted: "Permesso concesso!",
@@ -235,7 +235,7 @@ extension PermissionGuideStrings {
     static let ja = PermissionGuideStrings(
         title: "あと一歩",
         stepOpen: "macOSがシステム設定の該当リストを開きました。",
-        stepToggle: "そのリストでVorssaintをオンにしてください。",
+        stepToggle: "そのリストでDragenstrungをオンにしてください。",
         stepReturn: "ここに戻ってください。このカードが自動で気づきます。",
         waiting: "許可を待っています…",
         granted: "許可されました！",
@@ -248,7 +248,7 @@ extension PermissionGuideStrings {
     static let zhHans = PermissionGuideStrings(
         title: "还差一步",
         stepOpen: "macOS 已打开系统设置的对应列表。",
-        stepToggle: "在列表中开启 Vorssaint。",
+        stepToggle: "在列表中开启 Dragenstrung。",
         stepReturn: "回到这里，本卡片会自动察觉。",
         waiting: "正在等待权限…",
         granted: "权限已授予！",
@@ -261,7 +261,7 @@ extension PermissionGuideStrings {
     static let zhTW = PermissionGuideStrings(
         title: "只差一步",
         stepOpen: "macOS 已開啟系統設定的對應清單。",
-        stepToggle: "在清單中開啟 Vorssaint。",
+        stepToggle: "在清單中開啟 Dragenstrung。",
         stepReturn: "回到這裡，本卡片會自動察覺。",
         waiting: "正在等待權限…",
         granted: "已授予權限！",
@@ -274,7 +274,7 @@ extension PermissionGuideStrings {
     static let zhHK = PermissionGuideStrings(
         title: "只差一步",
         stepOpen: "macOS 已開啟系統設定的對應清單。",
-        stepToggle: "在清單中開啟 Vorssaint。",
+        stepToggle: "在清單中開啟 Dragenstrung。",
         stepReturn: "回到這裡，本卡片會自動察覺。",
         waiting: "正在等待權限…",
         granted: "已授予權限！",

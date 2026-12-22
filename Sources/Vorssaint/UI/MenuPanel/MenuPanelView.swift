@@ -377,15 +377,22 @@ struct MenuPanelView: View {
                     selectedSection = id
                     focusedSection = id
                 } label: {
+                    // Dragenstrung: thin line icons; the open one gets an ember dot.
                     Image(systemName: id.symbolName)
-                        .font(.system(size: 13.5, weight: .semibold))
+                        .font(.system(size: 13, weight: .regular))
                         .frame(maxWidth: .infinity)
                         .frame(height: 30)
+                        .overlay(alignment: .bottom) {
+                            Circle().fill(Color(red: 1, green: 0.54, blue: 0))
+                                .frame(width: 3.5, height: 3.5)
+                                .shadow(color: Color(red: 1, green: 0.54, blue: 0), radius: 3)
+                                .opacity(isActive ? 1 : 0)
+                        }
                         .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                 }
                 .buttonStyle(.plain)
                 .focused($focusedSection, equals: id)
-                .foregroundStyle(isActive ? (notchSize != nil ? Color.white : Color.accentColor) : Color.secondary.opacity(0.86))
+                .foregroundStyle(isActive ? Color.primary : Color.secondary.opacity(0.6))
                 .background(
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
                         .fill(isActive ? navigationActiveFill : Color.clear)
@@ -397,20 +404,13 @@ struct MenuPanelView: View {
                 .accessibilityAddTraits(isActive ? .isSelected : [])
             }
         }
-        .padding(4)
-        .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(notchSize != nil ? .black : PanelSurface.cardFill(for: colorScheme))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(PanelSurface.border(for: colorScheme), lineWidth: 0.7)
-        )
+        .padding(.horizontal, 4)
+        // Dragenstrung: no box around the icon row.
     }
 
     private var navigationActiveFill: Color {
-        if notchSize != nil { return .black }
-        return colorScheme == .light ? Color.accentColor.opacity(0.13) : Color.accentColor.opacity(0.20)
+        // Dragenstrung: the dot marks the open section; no fill behind it.
+        return .clear
     }
 
     private func metricNavigationHeader(_ kind: MetricDetailKind) -> some View {
@@ -490,14 +490,7 @@ struct MenuPanelView: View {
                 .labelStyle(.titleAndIcon)
                 .padding(.horizontal, horizontalPadding)
                 .frame(maxWidth: .infinity, minHeight: 28)
-                .background(
-                    RoundedRectangle(cornerRadius: 7, style: .continuous)
-                        .fill(notchSize != nil ? .black : PanelSurface.cardFill(for: colorScheme))
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 7, style: .continuous)
-                        .strokeBorder(PanelSurface.border(for: colorScheme), lineWidth: 0.8)
-                )
+                // Dragenstrung: plain text buttons, no boxes.
                 .contentShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
         }
         .buttonStyle(.plain)
@@ -3257,13 +3250,15 @@ struct KeepAwakeChipStyle: ButtonStyle {
             .font(.system(size: 11, weight: .medium))
             .monospacedDigit()
             .lineLimit(1)
-            .foregroundStyle(isSelected ? Color.white : Color.primary)
+            .foregroundStyle(isSelected ? Color.black : Color.primary.opacity(0.8))
             .padding(.horizontal, 8)
             .frame(minHeight: 22)
             .frame(maxWidth: .infinity)
+            // Dragenstrung: outline chips; the running one fills in ember.
             .background(Capsule().fill(isSelected
-                ? Color.accentColor.opacity(configuration.isPressed ? 0.8 : 1)
-                : Color.primary.opacity(configuration.isPressed ? 0.16 : 0.07)))
+                ? Color(red: 1, green: 0.54, blue: 0).opacity(configuration.isPressed ? 0.8 : 1)
+                : Color.primary.opacity(configuration.isPressed ? 0.1 : 0)))
+            .overlay(Capsule().strokeBorder(Color.primary.opacity(isSelected ? 0 : 0.16), lineWidth: 0.75))
             .contentShape(Capsule())
     }
 }

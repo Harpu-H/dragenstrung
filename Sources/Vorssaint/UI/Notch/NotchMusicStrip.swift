@@ -111,6 +111,11 @@ struct NotchMusicStrip: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        // Dragenstrung: faint scales in the album colour along the strip.
+        .background {
+            DragonScales(color: DragonTone.album(music.artworkTint), opacity: 0.14, scaleWidth: 9, fades: false)
+                .mask(LinearGradient(colors: [.clear, .white, .white, .clear], startPoint: .leading, endPoint: .trailing))
+        }
         .accessibilityLabel([title, playback?.track.artist].compactMap { $0 }.joined(separator: ", "))
         .accessibilityHint(FeatureStrings.notch(l10n.language).open)
         .accessibilityAction(named: Text(FeatureStrings.radialMenu(l10n.language).mediaPlayPause)) {
@@ -131,10 +136,11 @@ struct NotchMusicStrip: View {
                                    bars: NotchLayout.compactMusicBarCount,
                                    barWidth: NotchLayout.compactMusicBarWidth,
                                    height: geometry.compactMusicBarHeight,
-                                   tint: tint?.color ?? .white)
+                                   // Dragenstrung: live bars in the album colour.
+                                   tint: DragonTone.album(tint))
                 .opacity(showsControl ? 0 : 1)
             if showsControl {
-                NotchMusicStripButton(playing: playing, tint: tint?.color ?? .white,
+                NotchMusicStripButton(playing: playing, tint: DragonTone.album(tint),
                                       height: geometry.compactMusicBarHeight)
                     .transition(.opacity)
             }
@@ -259,5 +265,28 @@ struct NotchMusicCover: View {
             RoundedRectangle(cornerRadius: radius, style: .circular)
                 .strokeBorder(.white.opacity(0.14), lineWidth: 0.5)
         }
+        .modifier(DragonSongPop(trigger: artwork.map(ObjectIdentifier.init)))
+    }
+}
+
+/// Dragenstrung: an Alcove-style pop when the song changes. The new cover
+/// springs in from slightly smaller with a brief ember flash.
+private struct DragonSongPop: ViewModifier {
+    let trigger: ObjectIdentifier?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var scale: CGFloat = 1
+    @State private var flash: Double = 0
+
+    func body(content: Content) -> some View {
+        content
+            .scaleEffect(scale)
+            .shadow(color: DragonTone.ember.opacity(flash), radius: 8)
+            .onChange(of: trigger) { old, new in
+                guard !reduceMotion, old != nil, new != nil else { return }
+                scale = 0.7
+                flash = 0.95
+                withAnimation(.spring(duration: 0.5, bounce: 0.45)) { scale = 1 }
+                withAnimation(.easeOut(duration: 1.1)) { flash = 0 }
+            }
     }
 }

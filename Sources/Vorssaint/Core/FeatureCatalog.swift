@@ -230,6 +230,31 @@ extension AppFeature {
         defaults.bool(forKey: availabilityKey)
     }
 
+    /// Dragenstrung: tools Harp chose to drop (2026-12-21). They stay in the
+    /// source so upstream merges stay simple, but never count as available,
+    /// never install and never show in the Features hub, Settings or the panel.
+    static let trimmedInDragenstrung: Set<AppFeature> = [
+        // Windows and Dock
+        .switcher, .dockPreview, .dockClick, .windowMaximizer, .spacesOrder,
+        // Mouse and keyboard
+        .scrollInverter, .scrollHorizontal, .linearScroll, .focusFollowsMouse, .mouseAcceleration,
+        .mouseNavigation, .mouseButtonShortcuts, .middleClick, .mouseClickDebounce, .keyboardDebounce,
+        .superKey, .quitWindowProtection, .textSnippets,
+        // Clipboard and files
+        .pastePlain, .finderCutPaste, .finderRename, .shelf,
+        // Sound
+        .soundOutputSwitcher, .audioPriority, .musicBlock,
+        // Energy and display
+        .brightness, .extraBrightness, .bluetoothSleep,
+        // Tools
+        .quickLauncher, .quickToggles, .colorPicker, .screenOCR, .mediaTools, .uninstaller, .homebrew,
+        .radialMenu, .scratchpad, .commandBar, .screenRecorder, .wallpaper, .killProcess, .portManager,
+        // Dynamic Island and monitor
+        .notchMascot, .connectedDevices, .fanControl,
+    ]
+
+    var isTrimmed: Bool { Self.trimmedInDragenstrung.contains(self) }
+
     /// The feature's own enable keys; any one being true means the feature is
     /// engaged. Empty means the feature works on demand (a panel tile, a
     /// context-menu action), so being available already counts as engaged for
@@ -417,7 +442,7 @@ extension AppFeature {
     }
 
     static func features(in group: FeatureGroup) -> [AppFeature] {
-        allCases.filter { $0.group == group }
+        allCases.filter { $0.group == group && !$0.isTrimmed }
     }
 
     /// The Dynamic Island's extensions: everything else in its group. They
@@ -504,7 +529,7 @@ extension AppFeature {
     /// Registered defaults keep every feature an update already had and leave
     /// opt-in features and explicit betas uninstalled.
     static var availabilityDefaults: [String: Any] {
-        Dictionary(uniqueKeysWithValues: allCases.map { ($0.availabilityKey, $0.installedByDefault) })
+        Dictionary(uniqueKeysWithValues: allCases.map { ($0.availabilityKey, $0.installedByDefault && !$0.isTrimmed) })
     }
 
     /// Features that are available, engaged and using `permission` right now.

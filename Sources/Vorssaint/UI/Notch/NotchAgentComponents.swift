@@ -8,7 +8,8 @@ extension AgentProvider {
     /// Each agent keeps one color across the page, the strip and notices.
     var tint: Color {
         switch self {
-        case .claude: return Color(red: 0.85, green: 0.47, blue: 0.34)
+        // Dragenstrung: Claude wears the ember accent.
+        case .claude: return Color(red: 1, green: 0.54, blue: 0)
         case .codex: return Color(red: 0.49, green: 0.60, blue: 1.0)
         case .opencode: return Color(red: 0.06, green: 0.73, blue: 0.51)
         case .copilot: return Color(red: 0.30, green: 0.78, blue: 0.68)
@@ -34,7 +35,12 @@ struct NotchAgentCardChrome<Content: View>: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .modifier(NotchControlSurface(cornerRadius: 18, interactive: false))
+            // Dragenstrung: a hairline outline instead of a filled card.
+            .overlay {
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .strokeBorder(.white.opacity(0.09), lineWidth: 0.75)
+                    .allowsHitTesting(false)
+            }
     }
 }
 
@@ -59,8 +65,8 @@ struct NotchAgentCardHeader<Accessory: View>: View {
                     .frame(width: 13)
             }
             Text(title)
-                .font(.system(size: 10.5, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.9))
+                .font(.system(size: 10.5, weight: .medium))
+                .foregroundStyle(.white.opacity(0.7))
                 .lineLimit(1)
             Spacer(minLength: 4)
             accessory
@@ -89,6 +95,7 @@ struct NotchAgentMeter: View {
         GeometryReader { proxy in
             ZStack(alignment: .leading) {
                 Capsule(style: .continuous).fill(.white.opacity(0.13))
+                // Dragenstrung: a plain fill.
                 Capsule(style: .continuous)
                     .fill(tint.opacity(dimmed ? 0.45 : 0.92))
                     .frame(width: max(fraction > 0 ? height : 0, proxy.size.width * fraction))

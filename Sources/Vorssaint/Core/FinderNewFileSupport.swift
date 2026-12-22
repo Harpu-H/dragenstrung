@@ -262,7 +262,7 @@ struct FinderNewFileRequest: Codable, Equatable {
         #if VORSSAINT_DEVELOPMENT
         return "vorssaint-dev-new-file"
         #else
-        return "vorssaint-new-file"
+        return "dragenstrung-new-file"
         #endif
     }
 
