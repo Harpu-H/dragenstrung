@@ -81,7 +81,10 @@ enum ScreenshotSharingSupport {
         return true
     }
 
-    static let productionEndpoint = URL(string: "https://screenshots.vorssaint.com")!
+    /// Dragenstrung: this fork runs no sharing server, so nothing is ever uploaded.
+    /// The address is a reserved name that can never exist.
+    static let isOffered = false
+    static let productionEndpoint = URL(string: "https://sharing.invalid")!
     static let developerBundleIdentifier = "com.vorssaint.utils.dev"
     static let maximumUploadBytes = 25 * 1_024 * 1_024
 

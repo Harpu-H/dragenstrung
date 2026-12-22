@@ -839,13 +839,13 @@ enum CommandBarCatalog {
             title: feedback.commandBug,
             subtitle: feedback.commandSubtitle,
             icon: .symbol("ladybug"),
-            run: { _ in afterBeat { appDelegate()?.openFeedbackWindow(kind: .bug) } }))
+            run: { _ in afterBeat { appDelegate()?.openFeedbackPage() } }))
         entries.append(CommandBarEntry(
             id: "action.feedback.feature",
             title: feedback.commandFeature,
             subtitle: feedback.commandSubtitle,
             icon: .symbol("lightbulb"),
-            run: { _ in afterBeat { appDelegate()?.openFeedbackWindow(kind: .feature) } }))
+            run: { _ in afterBeat { appDelegate()?.openFeedbackPage() } }))
         entries.append(CommandBarEntry(
             id: "action.restartApp",
             title: String(format: bar.restartAppFormat, AppInfo.name),

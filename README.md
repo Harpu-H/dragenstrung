@@ -109,7 +109,7 @@ The [permissions guide](docs/PERMISSIONS.md) from Vorssaint has the details.
 - Notifications are read on this Mac, kept in memory only, and cleared when the screen locks.
 - Both pills stay out of screen recordings unless you choose to show the notch in them.
 - With lyrics on, the song's details are sent to an online lyrics service to find them.
-- Sharing a screenshot as a link, or sending feedback from Settings, still goes to Vorssaint's servers. Neither happens unless you choose it.
+- Nothing goes to Vorssaint's servers. Screenshot links and the feedback form are removed; the feedback button opens this repo's [issues](https://github.com/Harpu-H/dragenstrung/issues) in your browser. The AI Agents tool, if you turn it on, downloads its price list from Vorssaint's GitHub page.
 
 ## How it is built
 

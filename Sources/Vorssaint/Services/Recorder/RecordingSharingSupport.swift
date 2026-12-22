@@ -45,7 +45,10 @@ enum RecordingSharingSupport {
         let audioBitRate: Int
     }
 
-    static let productionEndpoint = URL(string: "https://screenshots.vorssaint.com")!
+    /// Dragenstrung: this fork runs no sharing server, so nothing is ever uploaded.
+    /// The address is a reserved name that can never exist.
+    static let isOffered = false
+    static let productionEndpoint = URL(string: "https://sharing.invalid")!
     static let developerBundleIdentifier = "com.vorssaint.utils.dev"
     /// Leaves transport headroom below the public 100 MB request ceiling.
     static let maximumUploadBytes = 96_000_000

@@ -37,6 +37,13 @@ enum DragonSnapshot {
         case "pill": DragonFloatingLyricsController.shared.dragonPopForSnapshot()
         case "notify": NotchNotificationService.shared.dragonInjectForSnapshot(argument)
         case "opennotifs": NotchService.shared.open(.notifications, pinned: true, takeFocus: false)
+        case "settings":
+            if let feature = AppFeature(rawValue: argument) {
+                SettingsRouter.shared.request(feature.settingsDestination)
+            } else {
+                SettingsRouter.shared.page = .general
+            }
+            (NSApp.delegate as? AppDelegate)?.openSettingsWindow()
         default: break
         }
     }

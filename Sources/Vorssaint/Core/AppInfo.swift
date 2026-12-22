@@ -9,6 +9,7 @@ enum AppInfo {
     static let copyright = "© 2026 Harpu-H · based on Vorssaint (GPL-3.0-or-later)"
     static let websiteURL = URL(string: "https://vorssaint.com")!
     static let repositoryURL = URL(string: "https://github.com/Harpu-H/dragenstrung")!
+    static let issuesURL = repositoryURL.appendingPathComponent("issues")
     static let coffeeURL = URL(string: "https://buymeacoffee.com/vorssaint")!
     static let discordURL = URL(string: "https://discord.gg/M6BwWH4BJp")!
     static let socialURL = URL(string: "https://x.com/vorssaint")!

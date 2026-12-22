@@ -580,7 +580,6 @@ private struct ScreenshotQuickPreviewView: View {
         view.actionsOnly = true
         return view
     }
-    @AppStorage(DefaultsKey.screenshotSharingEnabled) private var sharingEnabled = true
 
     var body: some View {
         if actionsOnly { actionBar }
@@ -628,9 +627,6 @@ private struct ScreenshotQuickPreviewView: View {
                 .background(ShelfSharePickerAnchor(anchor: shareAnchor))
                 .screenshotSafeHelp(strings.shareButton)
                 .accessibilityLabel(strings.shareButton)
-            }
-            if sharingEnabled, model.sharedRecord == nil {
-                shareMenu
             }
             if !embedded { Spacer(minLength: 4) }
             if embedded {
@@ -838,48 +834,6 @@ private struct ScreenshotQuickPreviewView: View {
         .controlSize(.small)
         .screenshotSafeHelp(strings.copyTextButton)
         .accessibilityLabel(strings.copyTextButton)
-    }
-
-    @ViewBuilder private var shareMenu: some View {
-        if embedded {
-            // The island hides the menu arrow, so a primary action would leave
-            // the durations behind a press and hold that nothing hints at. A
-            // click there opens the durations, as it always has.
-            shareMenuChrome(Menu { shareDurations } label: { shareMenuLabel },
-                            help: strings.shareSectionTitle)
-                .menuStyle(.borderlessButton).menuIndicator(.hidden)
-                .frame(width: 28, height: 28)
-        } else {
-            shareMenuChrome(Menu { shareDurations } label: { shareMenuLabel } primaryAction: {
-                share(.saved())
-            }, help: "\(strings.shareSectionTitle) · \(ScreenshotShareDuration.saved().title(strings))")
-                .menuStyle(.button).buttonStyle(.bordered).controlSize(.small)
-        }
-    }
-
-    private var shareDurations: some View {
-        ForEach(ScreenshotShareDuration.allCases) { duration in
-            Button(duration.title(strings)) { share(duration) }
-        }
-    }
-
-    private var shareMenuLabel: some View {
-        Group {
-            if model.sharing {
-                ProgressView()
-                    .controlSize(.small)
-            } else {
-                Image(systemName: "link")
-            }
-        }
-        .frame(width: embedded ? 28 : 22, height: embedded ? 28 : 18)
-    }
-
-    private func shareMenuChrome(_ menu: some View, help: String) -> some View {
-        menu
-            .disabled(model.sharing)
-            .screenshotSafeHelp(model.sharing ? strings.sharingHUD : help)
-            .accessibilityLabel(strings.shareSectionTitle)
     }
 
     private func actionButton(symbol: String,

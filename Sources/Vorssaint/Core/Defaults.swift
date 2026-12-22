@@ -1997,7 +1997,7 @@ enum Defaults {
         DefaultsKey.recorderGIFSize: RecorderSupport.GIFSize.medium.rawValue,
         DefaultsKey.recorderGIFFrameRate: 12,
         DefaultsKey.recorderEditorPresets: Data(),
-        DefaultsKey.recorderSharingEnabled: true,
+        DefaultsKey.recorderSharingEnabled: false, // Dragenstrung: no sharing server
         DefaultsKey.panelUtilityScreenRecorder: true,
         DefaultsKey.panelUtilityPortManager: true,
         DefaultsKey.screenshotShowCaptureMenuOnShortcut: true,
@@ -2068,7 +2068,7 @@ enum Defaults {
         DefaultsKey.screenshotUploadDuration: ScreenshotShareDuration.oneHour.rawValue,
         DefaultsKey.screenshotPreviewEnabled: true,
         DefaultsKey.screenshotPreviewDuration: ScreenshotSupport.defaultConfirmationPreviewDuration,
-        DefaultsKey.screenshotSharingEnabled: true,
+        DefaultsKey.screenshotSharingEnabled: false, // Dragenstrung: no sharing server
         DefaultsKey.panelUtilityScreenshot: true,
         DefaultsKey.windowLayoutShortcutsEnabled: false,
         DefaultsKey.windowDirectionalEnabled: false,
@@ -2171,6 +2171,11 @@ enum Defaults {
         for feature in AppFeature.trimmedInDragenstrung
         where defaults.object(forKey: feature.availabilityKey) as? Bool != false {
             defaults.set(false, forKey: feature.availabilityKey)
+        }
+        // Link sharing is gone too; a choice saved before that must not linger.
+        for key in [DefaultsKey.screenshotSharingEnabled, DefaultsKey.recorderSharingEnabled]
+        where defaults.bool(forKey: key) {
+            defaults.set(false, forKey: key)
         }
     }
 

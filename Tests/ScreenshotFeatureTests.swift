@@ -1493,18 +1493,17 @@ enum ScreenshotFeatureTests {
                 && routeBody.components(separatedBy: "autoShelve(").count == 2
                 && routeBody.contains("autoShelve(capture, saved: result.saved?.url)"),
                "a capture that does not open in the editor is offered to the shelf once, and discarding it from its preview takes it back")
-        // In the island the menu arrow is hidden, so a click there must open
-        // the durations rather than publish at once.
-        let shareMenuCode = ((try? String(
-            contentsOfFile: "Sources/Vorssaint/Services/QuickTools/ScreenshotQuickPreviewController.swift",
-            encoding: .utf8)) ?? "").components(separatedBy: "@ViewBuilder private var shareMenu: some View {")
-            .dropFirst().first?.components(separatedBy: "private var shareDurations").first ?? ""
-        let embeddedShareMenu = shareMenuCode.components(separatedBy: "} else {").first ?? ""
-        let floatingShareMenu = shareMenuCode.components(separatedBy: "} else {").dropFirst().first ?? ""
-        suite.expect(embeddedShareMenu.contains("Menu { shareDurations } label: { shareMenuLabel },")
-                && !embeddedShareMenu.contains("primaryAction")
-                && floatingShareMenu.contains("primaryAction: {\n                share(.saved())"),
-               "the island's link button opens the durations on a click, while the floating preview keeps its split button")
+        // Dragenstrung: no screen offers a link, and no upload address survives.
+        for file in ["Services/QuickTools/ScreenshotQuickPreviewController.swift",
+                     "UI/Screenshot/ScreenshotEditorView.swift",
+                     "UI/Settings/ScreenshotSettings.swift"] {
+            let code = (try? String(contentsOfFile: "Sources/Vorssaint/\(file)", encoding: .utf8)) ?? ""
+            suite.expect(!code.isEmpty && !code.contains("ScreenshotShareDuration.allCases"),
+                   "\(file) offers no screenshot link")
+        }
+        suite.expect(!ScreenshotSharingSupport.isOffered
+                && ScreenshotSharingSupport.productionEndpoint.host == "sharing.invalid",
+               "screenshot links have no server to reach")
         let captureServiceSource = (try? String(
             contentsOfFile: "Sources/Vorssaint/Services/QuickTools/ScreenCaptureService.swift",
             encoding: .utf8)) ?? ""
@@ -3826,8 +3825,8 @@ enum ScreenshotFeatureTests {
                 && !capturesGoToShelf(option: true, installed: true, on: false)
                 && !capturesGoToShelf(option: true, installed: false, on: true),
                "captures go to the shelf only with the option on and the shelf installed and switched on")
-        suite.expect(Defaults.registeredDefaults[DefaultsKey.screenshotSharingEnabled] as? Bool == true,
-               "temporary screenshot links preserve their existing availability by default")
+        suite.expect(Defaults.registeredDefaults[DefaultsKey.screenshotSharingEnabled] as? Bool == false,
+               "Dragenstrung offers no screenshot links")
         suite.expect(Defaults.registeredDefaults[DefaultsKey.screenshotToolOrder] as? String
                 == ScreenshotSupport.Tool.defaultOrderStorage,
                "the screenshot rail ships in its useful numbered order")

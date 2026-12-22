@@ -521,7 +521,7 @@ private struct MenuPanelHeader: View {
                     Spacer()
 
                     Button {
-                        appDelegate()?.openFeedbackWindow()
+                        appDelegate()?.openFeedbackPage()
                     } label: {
                         Image(systemName: "bubble.left.and.text.bubble.right")
                             .font(.system(size: 11, weight: .medium))

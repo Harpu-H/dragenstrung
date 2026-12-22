@@ -56,7 +56,7 @@ The color picker also uses this permission for Vorssaint's magnifier and keyboar
 
 **If you say no.** The switcher falls back to app icons. Dock Preview, screenshots, copy text from screen and screen recording stay unavailable. With Microphone access, you can still record just the microphone. Select **Record the microphone**, turn off **Record the sound of the Mac** and click **Record audio**.
 
-**Optional.** Yes. Previews and text recognition stay on your Mac. You can share a screenshot through the macOS Share menu or create a temporary link. In the video editor, creating a temporary link uploads the finished video with the audio tracks you keep.
+**Optional.** Yes. Previews and text recognition stay on your Mac. You can share a screenshot through the macOS Share menu.
 
 ## System Audio Recording
 

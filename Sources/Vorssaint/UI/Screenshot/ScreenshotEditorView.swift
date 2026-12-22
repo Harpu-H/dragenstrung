@@ -24,14 +24,12 @@ struct ScreenshotEditorView: View {
     @State private var railColumnHeight = CGFloat.infinity
     @State private var footerHeight = ScreenshotSupport.editorWrappedFooterHeight
     @State private var toolOptionsShown = false
-    @State private var sharing = false
     @State private var sharedRecord: ScreenshotShareRecord?
     @State private var shareAnchor = ShelfSharePickerAnchor.Anchor()
     @AppStorage(DefaultsKey.screenshotToolOrder) private var toolOrderRaw =
         ScreenshotSupport.Tool.defaultOrderStorage
     @AppStorage(DefaultsKey.screenshotToolShortcuts) private var bindingsRaw = ""
     @AppStorage(DefaultsKey.screenshotToolShortcutsEnabled) private var toolShortcutsEnabled = true
-    @AppStorage(DefaultsKey.screenshotSharingEnabled) private var sharingEnabled = true
     @AppStorage(DefaultsKey.shelfEnabled) private var shelfEnabled = false
     @AppStorage(AppFeature.shelf.availabilityKey) private var shelfAvailable = false
 
@@ -910,9 +908,6 @@ struct ScreenshotEditorView: View {
             .screenshotSafeHelp(strings.shareButton)
             .accessibilityLabel(strings.shareButton)
 
-            if sharingEnabled {
-                shareMenu
-            }
             Divider().frame(height: 16).padding(.horizontal, 3)
 
             Menu {
@@ -954,36 +949,6 @@ struct ScreenshotEditorView: View {
                 .strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
         )
         .shadow(color: .black.opacity(0.16), radius: 14, y: 4)
-    }
-
-    private var shareMenu: some View {
-        Menu {
-            ForEach(ScreenshotShareDuration.allCases) { duration in
-                Button(duration.title(strings)) {
-                    commitEditingTextIfNeeded()
-                    sharing = true
-                    controller.share(duration: duration) { record in
-                        sharing = false
-                        sharedRecord = record
-                    }
-                }
-            }
-        } label: {
-            Group {
-                if sharing {
-                    ProgressView()
-                        .controlSize(.mini)
-                } else {
-                    Image(systemName: "link")
-                }
-            }
-            .frame(width: 24, height: 24)
-        }
-        .menuStyle(.borderlessButton)
-        .fixedSize()
-        .disabled(sharing)
-        .screenshotSafeHelp(sharing ? strings.sharingHUD : strings.shareSectionTitle)
-        .accessibilityLabel(strings.shareSectionTitle)
     }
 
     // MARK: - Bottom row

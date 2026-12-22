@@ -24,7 +24,9 @@ struct ShortcutsSettings: View {
 
     private var availableRoles: [GlobalShortcutRole] {
         GlobalShortcutRole.availableRoles(isAvailable: { $0.isAvailable }).filter {
-            !$0.isKeyboardBrightness || BrightnessService.keyboardLightIsSupported
+            // Dragenstrung: links are not offered, so their shortcut is not either.
+            ($0 != .screenshotUpload || ScreenshotSharingSupport.isOffered)
+                && (!$0.isKeyboardBrightness || BrightnessService.keyboardLightIsSupported)
         }
     }
 
