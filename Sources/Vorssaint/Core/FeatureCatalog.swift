@@ -230,7 +230,7 @@ extension AppFeature {
         defaults.bool(forKey: availabilityKey)
     }
 
-    /// Dragenstrung: tools Harp chose to drop (2026-12-21). They stay in the
+    /// Dragenstrung: tools this fork drops. They stay in the
     /// source so upstream merges stay simple, but never count as available,
     /// never install and never show in the Features hub, Settings or the panel.
     static let trimmedInDragenstrung: Set<AppFeature> = [

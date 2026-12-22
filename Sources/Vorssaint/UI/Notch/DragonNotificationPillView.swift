@@ -3,9 +3,8 @@
 
 import SwiftUI
 
-/// Dragenstrung: the notification pill under the notch, in the song pill's
-/// look: black capsule, faint scales, thin rim. App icon on the left; the
-/// title with the app name in ember across from it, one line of message below.
+/// Dragenstrung: the notification pill under the notch. Plain black with large,
+/// bright text: app icon, title with a quiet app name across from it, message.
 struct DragonNotificationPillView: View {
     @ObservedObject var model: DragonNotificationPillModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -28,7 +27,7 @@ struct DragonNotificationPillView: View {
 enum DragonPillRoom {
     static let gap: CGFloat = 6
     static let side: CGFloat = 28
-    static let notificationWidth: CGFloat = 370
+    static let notificationWidth: CGFloat = 380
     static let bottom: CGFloat = 16
     static let show = Animation.spring(response: 0.55, dampingFraction: 0.62)
     static let expand = Animation.spring(response: 0.4, dampingFraction: 0.78)
@@ -80,18 +79,18 @@ private struct DragonNotificationPill: View {
     @State private var heights = DragonPillTextHeights.Value()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private static let iconSize: CGFloat = 30
-    private static let inset: CGFloat = 9
+    private static let iconSize: CGFloat = 32
+    private static let inset: CGFloat = 10
 
     var body: some View {
         let content = item.content
-        let shape = RoundedRectangle(cornerRadius: expanded ? 22 : 25, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: expanded ? 22 : 27, style: .continuous)
         Button {
             DragonNotificationPillController.shared.activate()
         } label: {
             // Phone-style layout: the title with the app name across from it,
             // then the message; even padding keeps text out of the curve.
-            HStack(alignment: expanded ? .top : .center, spacing: 10) {
+            HStack(alignment: expanded ? .top : .center, spacing: 11) {
                 NotchNotificationAppIcon(app: content.app, size: Self.iconSize)
                     .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                     .scaleEffect(settled ? 1 : 0.5)
@@ -105,18 +104,14 @@ private struct DragonNotificationPill: View {
                 .opacity(settled ? 1 : 0)
                 .offset(y: settled ? 0 : 4)
             }
-            .padding(.leading, 10)
+            .padding(.leading, 12)
             .padding(.trailing, 20)
             .padding(.vertical, Self.inset)
             .frame(width: DragonPillRoom.notificationWidth, alignment: .leading)
-            .background {
-                ZStack {
-                    shape.fill(.black)
-                    DragonScales(color: .white, opacity: 0.14, scaleWidth: 10, fades: false)
-                }
-            }
+            // Plain on purpose: no scales behind text that has five seconds to be read.
+            .background(shape.fill(.black))
             .clipShape(shape)
-            .overlay(shape.strokeBorder(DragonTone.ember.opacity(hovered ? 0.55 : 0.25), lineWidth: 0.5))
+            .overlay(shape.strokeBorder(hovered ? DragonTone.ember.opacity(0.6) : .white.opacity(0.12), lineWidth: 0.5))
             .contentShape(shape)
         }
         .buttonStyle(.plain)
@@ -150,22 +145,22 @@ private struct DragonNotificationPill: View {
         return VStack(alignment: .leading, spacing: 2) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(content.title.isEmpty ? app : content.title)
-                    .font(.system(size: 12.5, weight: .semibold))
+                    .font(.system(size: 13.5, weight: .semibold))
                     .foregroundStyle(.white)
                     .lineLimit(full ? 2 : 1)
                 Spacer(minLength: 0)
                 if !content.title.isEmpty {
                     Text(app)
-                        .font(.system(size: 10.5, weight: .medium))
-                        .foregroundStyle(DragonTone.ember)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.white.opacity(0.5))
                         .lineLimit(1)
                         .layoutPriority(1)
                 }
             }
             if !message.isEmpty {
                 Text(message)
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(.white.opacity(full ? 0.8 : 0.65))
+                    .font(.system(size: 12.5))
+                    .foregroundStyle(.white.opacity(0.85))
                     .lineLimit(full ? 5 : 1)
             }
         }

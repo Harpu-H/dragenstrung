@@ -1,9 +1,8 @@
 name: CI
 
+# Dragenstrung: run by hand only; macOS runners use up a private repo's minutes fast.
 on:
-  push:
-    branches: [main]
-  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read

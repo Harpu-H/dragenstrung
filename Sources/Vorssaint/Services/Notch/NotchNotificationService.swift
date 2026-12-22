@@ -229,9 +229,11 @@ final class NotchNotificationService: ObservableObject {
 #if DRAGON_SNAPSHOT
     /// Dragenstrung: the design-check hook. A made-up message goes into the
     /// list and out through `received`, the same way a real arrival does.
-    func dragonInjectForSnapshot() {
-        let content = NotchNotificationContent(app: "Messages", title: "Dragenstrung test",
-                                               subtitle: "", body: "This is how a notification drops out of the notch.")
+    func dragonInjectForSnapshot(_ text: String) {
+        // "App|Title|Message"
+        let parts = text.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
+        guard parts.count == 3 else { return }
+        let content = NotchNotificationContent(app: parts[0], title: parts[1], subtitle: "", body: parts[2])
         let item = NotchSystemNotification(id: UUID(), content: content, received: Date(), canOpen: false)
         if appIcons[content.app] == nil, let url = InstalledApps.url(for: "com.apple.MobileSMS") {
             appIcons[content.app] = NSWorkspace.shared.icon(forFile: url.path)

@@ -35,7 +35,7 @@ enum DragonSnapshot {
         case "shot": shoot(argument.isEmpty ? "shot" : argument)
         case "peek": NotchService.shared.dragonPeekForSnapshot()
         case "pill": DragonFloatingLyricsController.shared.dragonPopForSnapshot()
-        case "notify": NotchNotificationService.shared.dragonInjectForSnapshot()
+        case "notify": NotchNotificationService.shared.dragonInjectForSnapshot(argument)
         case "opennotifs": NotchService.shared.open(.notifications, pinned: true, takeFocus: false)
         default: break
         }

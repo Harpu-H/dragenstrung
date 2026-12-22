@@ -88,9 +88,9 @@ private struct NotchNotificationRow: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
                 NotchNotificationAppIcon(app: item.content.app, size: 18)
-                // Dragenstrung: the app name in ember, as on the arrival pill.
+                // Dragenstrung: a quiet app name, as on the arrival pill.
                 Text(item.content.app.isEmpty ? text.title : item.content.app)
-                    .foregroundStyle(DragonTone.ember)
+                    .foregroundStyle(.white.opacity(0.55))
                     .lineLimit(1)
                 Spacer(minLength: 4)
                 Text(item.received, format: .dateTime.hour().minute()).monospacedDigit()
@@ -123,14 +123,10 @@ private struct NotchNotificationRow: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        // Dragenstrung: a dark card with faint scales and a thin rim.
+        // Dragenstrung: a plain dark card with a thin rim, so the text stands out.
         .background {
-            ZStack {
-                RoundedRectangle(cornerRadius: 14, style: .continuous).fill(.white.opacity(0.05))
-                DragonScales(color: .white, opacity: 0.1, scaleWidth: 12, fades: false)
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-            }
-            .allowsHitTesting(false)
+            RoundedRectangle(cornerRadius: 14, style: .continuous).fill(.white.opacity(0.05))
+                .allowsHitTesting(false)
         }
         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
             .strokeBorder(.white.opacity(0.12), lineWidth: 0.5).allowsHitTesting(false))

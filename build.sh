@@ -56,6 +56,8 @@ else
     EXECUTABLE="Dragenstrung"
     APP_BUNDLE_ID="com.harpu.dragenstrung"
     BUILD_VARIANT_FLAGS=()
+    # Dragenstrung: design-check hook for README screenshots; never in normal builds.
+    if [[ "${DRAGON_SNAPSHOT:-0}" == "1" ]]; then BUILD_VARIANT_FLAGS=(-D DRAGON_SNAPSHOT); fi
     APP_OPTIMIZATION_FLAGS=(-O)
     BUILD_CONFIGURATION="release"
 fi
